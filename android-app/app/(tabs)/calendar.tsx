@@ -1,8 +1,9 @@
-import { useCallback, useMemo, useState } from 'react';
-import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useEffect, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { listPlantings } from '../../src/garden/repository';
+import { listPlantings, listCompletedGardenTasks, setGardenTaskCompleted, getGardenRemindersEnabled, setGardenRemindersEnabled } from '../../src/garden/repository';
 import { buildPlantingEvents, formatGardenDate, sortGardenEvents, type GardenEvent } from '../../src/garden/calendarEngine';
+import { getGardenReminderPermission, requestGardenReminderPermission, sendTestGardenNotification, syncGardenReminders } from '../../src/garden/notificationService';
 import type { Planting } from '../../src/garden/types';
 
 function todayLocal() {
@@ -25,23 +26,41 @@ function eventLabel(kind: GardenEvent['kind']) {
   if (kind === 'harvest') return 'УРОЖАЙ';
   if (kind === 'repeat_sowing') return 'ПОВТОРНЫЙ ПОСЕВ';
   if (kind === 'thinning') return 'ПРОРЕЖИВАНИЕ';
-  if (kind === 'watering_check') return 'ПОЛИВ / ВЛАЖНОСТЬ';
+  if (kind === 'watering_check') return 'ВЛАЖНОСТЬ ПОЧВЫ';
   return 'УХОД';
 }
 
 export default function CalendarScreen() {
   const [plantings, setPlantings] = useState<Planting[]>([]);
+  const [completedIds, setCompletedIds] = useState<string[]>([]);
+  const [remindersEnabled, setRemindersEnabledState] = useState(false);
+  const [permissionGranted, setPermissionGranted] = useState(false);
+  const [scheduledCount, setScheduledCount] = useState(0);
   const [loading, setLoading] = useState(true);
+  const [savingTaskId, setSavingTaskId] = useState<string | null>(null);
   const [error, setError] = useState('');
   const [showAll, setShowAll] = useState(false);
 
   useFocusEffect(useCallback(() => {
     let active = true;
     setLoading(true);
-    listPlantings()
-      .then(items => { if (active) { setPlantings(items); setError(''); } })
-      .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Не удалось загрузить посадки.'); })
-      .finally(() => { if (active) setLoading(false); });
+    Promise.all([
+      listPlantings(),
+      listCompletedGardenTasks(),
+      getGardenRemindersEnabled(),
+      getGardenReminderPermission()
+    ]).then(([items, completed, enabled, permission]) => {
+      if (!active) return;
+      setPlantings(items);
+      setCompletedIds(completed);
+      setRemindersEnabledState(enabled);
+      setPermissionGranted(permission);
+      setError('');
+    }).catch(e => {
+      if (active) setError(e instanceof Error ? e.message : 'Не удалось загрузить календарь.');
+    }).finally(() => {
+      if (active) setLoading(false);
+    });
     return () => { active = false; };
   }, []));
 
@@ -60,13 +79,86 @@ export default function CalendarScreen() {
     return sortGardenEvents(all).filter(event => event.date >= today);
   }, [plantings]);
 
+  const completedSet = useMemo(() => new Set(completedIds), [completedIds]);
   const visibleEvents = showAll ? events : events.slice(0, 12);
+
+  useEffect(() => {
+    if (loading) return;
+    let active = true;
+    syncGardenReminders(events, completedSet, remindersEnabled)
+      .then(count => { if (active) setScheduledCount(count); })
+      .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Не удалось обновить напоминания.'); });
+    return () => { active = false; };
+  }, [events, completedSet, remindersEnabled, loading, permissionGranted]);
+
+  const toggleReminders = async () => {
+    try {
+      if (remindersEnabled) {
+        await setGardenRemindersEnabled(false);
+        setRemindersEnabledState(false);
+        setScheduledCount(0);
+        return;
+      }
+      const granted = await requestGardenReminderPermission();
+      setPermissionGranted(granted);
+      if (!granted) {
+        Alert.alert('Уведомления отключены', 'Разрешите уведомления для приложения в настройках Android, чтобы получать напоминания.');
+        return;
+      }
+      await setGardenRemindersEnabled(true);
+      setRemindersEnabledState(true);
+    } catch (e) {
+      Alert.alert('Не удалось включить уведомления', e instanceof Error ? e.message : 'Попробуйте ещё раз.');
+    }
+  };
+
+  const toggleTask = async (event: GardenEvent) => {
+    const nextCompleted = !completedSet.has(event.id);
+    setSavingTaskId(event.id);
+    try {
+      await setGardenTaskCompleted(event, nextCompleted);
+      setCompletedIds(current => nextCompleted
+        ? [...current, event.id]
+        : current.filter(id => id !== event.id));
+    } catch (e) {
+      Alert.alert('Не удалось сохранить отметку', e instanceof Error ? e.message : 'Попробуйте ещё раз.');
+    } finally {
+      setSavingTaskId(null);
+    }
+  };
+
+  const testNotification = async () => {
+    try {
+      await sendTestGardenNotification();
+      Alert.alert('Тест отправлен', 'Проверьте шторку уведомлений Android.');
+    } catch (e) {
+      Alert.alert('Ошибка', e instanceof Error ? e.message : 'Не удалось отправить тест.');
+    }
+  };
 
   return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
     <Text style={styles.title}>Календарь работ</Text>
     <Text style={styles.subtitle}>Сроки рассчитываются отдельно для каждой сохранённой посадки — с учётом её даты, культуры и грядки.</Text>
     {error ? <Text style={styles.error}>{error}</Text> : null}
     {loading ? <Text style={styles.helper}>Загружаем посадки…</Text> : null}
+
+    <View style={styles.reminderCard}>
+      <View style={styles.reminderHeader}>
+        <View style={styles.flex}>
+          <Text style={styles.reminderTitle}>Напоминания на телефоне</Text>
+          <Text style={styles.body}>{remindersEnabled
+            ? `Включены · запланировано напоминаний: ${scheduledCount}`
+            : 'Выключены. При включении события будут приходить в 09:00 в день работы.'}</Text>
+        </View>
+        <Pressable onPress={toggleReminders} style={[styles.toggle, remindersEnabled && styles.toggleOn]}>
+          <Text style={[styles.toggleText, remindersEnabled && styles.toggleTextOn]}>{remindersEnabled ? 'Вкл.' : 'Выкл.'}</Text>
+        </Pressable>
+      </View>
+      {remindersEnabled ? <Pressable onPress={testNotification} style={styles.testButton}>
+        <Text style={styles.testButtonText}>Отправить тестовое уведомление</Text>
+      </Pressable> : null}
+      {!permissionGranted && remindersEnabled ? <Text style={styles.permissionNote}>Android не подтвердил разрешение. Проверьте настройки уведомлений приложения.</Text> : null}
+    </View>
 
     {!loading && !error && plantings.length === 0 ? <View style={styles.card}>
       <Text style={styles.cardTitle}>Посадок пока нет</Text>
@@ -78,24 +170,30 @@ export default function CalendarScreen() {
         <Text style={styles.summaryNumber}>{events.length}</Text>
         <View style={styles.flex}>
           <Text style={styles.summaryTitle}>Предстоящих событий</Text>
-          <Text style={styles.summaryText}>По {plantings.length} сохранённым посадкам</Text>
+          <Text style={styles.summaryText}>По {plantings.length} сохранённым посадкам · выполнено: {events.filter(event => completedSet.has(event.id)).length}</Text>
         </View>
       </View>
       {events.length === 0 ? <View style={styles.card}><Text style={styles.cardTitle}>Ближайших событий пока нет</Text></View> : null}
-      {visibleEvents.map(event => <View key={event.id} style={styles.eventCard}>
-        <View style={styles.eventTop}>
-          <Text style={[styles.eventType, { color: eventColor(event.kind) }]}>{eventLabel(event.kind)}</Text>
-          <Text style={styles.eventDate}>{formatGardenDate(event.date)}</Text>
-        </View>
-        <Text style={styles.cardTitle}>{event.title}</Text>
-        <Text style={styles.cropLine}>{event.cropName} · {event.bedName}</Text>
-        {event.endDate ? <Text style={styles.range}>Ориентировочное окно: {formatGardenDate(event.date)} — {formatGardenDate(event.endDate)}</Text> : null}
-        <Text style={styles.body}>{event.details}</Text>
-      </View>)}
+      {visibleEvents.map(event => {
+        const completed = completedSet.has(event.id);
+        return <View key={event.id} style={[styles.eventCard, completed && styles.eventCompleted]}>
+          <View style={styles.eventTop}>
+            <Text style={[styles.eventType, { color: eventColor(event.kind) }]}>{eventLabel(event.kind)}</Text>
+            <Text style={styles.eventDate}>{formatGardenDate(event.date)}</Text>
+          </View>
+          <Text style={[styles.cardTitle, completed && styles.completedText]}>{event.title}</Text>
+          <Text style={styles.cropLine}>{event.cropName} · {event.bedName}</Text>
+          {event.endDate ? <Text style={styles.range}>Ориентировочное окно: {formatGardenDate(event.date)} — {formatGardenDate(event.endDate)}</Text> : null}
+          <Text style={styles.body}>{event.details}</Text>
+          <Pressable disabled={savingTaskId === event.id} onPress={() => toggleTask(event)} style={[styles.completeButton, completed && styles.undoButton]}>
+            <Text style={[styles.completeText, completed && styles.undoText]}>{savingTaskId === event.id ? 'Сохраняем…' : completed ? '✓ Выполнено · отменить' : 'Отметить выполненным'}</Text>
+          </Pressable>
+        </View>;
+      })}
       {events.length > 12 ? <Pressable style={styles.moreButton} onPress={() => setShowAll(value => !value)}>
         <Text style={styles.moreText}>{showAll ? 'Свернуть список' : `Показать все события (${events.length})`}</Text>
       </Pressable> : null}
-      <Text style={styles.disclaimer}>Все даты предварительные. Для культур, у которых срок указан «от всходов», календарь добавляет ориентировочный период прорастания. Погода, сорт, способ выращивания и фактические всходы могут сдвинуть сроки.</Text>
+      <Text style={styles.disclaimer}>Все даты предварительные. Для культур, у которых срок указан «от всходов», календарь добавляет ориентировочный период прорастания. Погода, сорт, способ выращивания и фактические всходы могут сдвинуть сроки. Напоминания локальные — интернет для их доставки не нужен.</Text>
     </> : null}
   </ScrollView>;
 }
@@ -115,12 +213,28 @@ const styles = StyleSheet.create({
   summaryTitle: { color: '#314A31', fontWeight: '800', fontSize: 14 },
   summaryText: { color: '#71806D', fontSize: 12, marginTop: 3 },
   flex: { flex: 1 },
+  reminderCard: { backgroundColor: '#EAF0E5', borderRadius: 16, padding: 15, gap: 10 },
+  reminderHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
+  reminderTitle: { color: '#314A31', fontSize: 15, fontWeight: '800', marginBottom: 4 },
+  toggle: { backgroundColor: '#D5DDCF', paddingHorizontal: 15, paddingVertical: 9, borderRadius: 20 },
+  toggleOn: { backgroundColor: '#477A45' },
+  toggleText: { color: '#52614D', fontSize: 12, fontWeight: '800' },
+  toggleTextOn: { color: '#FFF' },
+  testButton: { backgroundColor: '#FFF', borderRadius: 10, padding: 10, alignItems: 'center' },
+  testButtonText: { color: '#477A45', fontWeight: '800', fontSize: 12 },
+  permissionNote: { color: '#A35C30', fontSize: 11 },
   eventCard: { backgroundColor: '#FFF', borderRadius: 16, padding: 15, borderColor: '#E7EDE3', borderWidth: 1, gap: 6 },
+  eventCompleted: { backgroundColor: '#F0F3ED', borderColor: '#DDE5D8' },
   eventTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   eventType: { fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
   eventDate: { color: '#477A45', fontWeight: '800', fontSize: 12 },
   cropLine: { color: '#71806D', fontSize: 12, fontWeight: '600' },
   range: { color: '#477A45', fontSize: 12, fontWeight: '700' },
+  completedText: { color: '#78836D', textDecorationLine: 'line-through' },
+  completeButton: { backgroundColor: '#E8F0E3', borderRadius: 10, padding: 11, alignItems: 'center', marginTop: 4 },
+  completeText: { color: '#477A45', fontSize: 12, fontWeight: '800' },
+  undoButton: { backgroundColor: '#E4E8E0' },
+  undoText: { color: '#687363' },
   moreButton: { backgroundColor: '#E5EEDF', padding: 13, borderRadius: 12, alignItems: 'center' },
   moreText: { color: '#365D34', fontWeight: '800', fontSize: 13 },
   disclaimer: { color: '#899384', fontSize: 11, lineHeight: 16, paddingHorizontal: 2 }
