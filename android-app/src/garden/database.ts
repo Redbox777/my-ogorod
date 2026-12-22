@@ -39,6 +39,7 @@ async function openDatabase() {
     CREATE INDEX IF NOT EXISTS idx_plantings_bed_id ON plantings(bed_id);
     CREATE INDEX IF NOT EXISTS idx_plantings_planted_on ON plantings(planted_on);
   `);
+  await database.execAsync('PRAGMA user_version = 1;');
   return database;
 }
 
