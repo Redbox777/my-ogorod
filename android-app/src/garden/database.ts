@@ -66,7 +66,7 @@ async function openDatabase() {
   }
   const plantingColumnsV4 = await database.getAllAsync<{ name: string }>('PRAGMA table_info(plantings)');
   if (!plantingColumnsV4.some(column => column.name === 'planting_method')) {
-    await database.execAsync(\"ALTER TABLE plantings ADD COLUMN planting_method TEXT NOT NULL DEFAULT 'sowing';\");
+    await database.execAsync("ALTER TABLE plantings ADD COLUMN planting_method TEXT NOT NULL DEFAULT 'sowing';");
   }
   await database.execAsync('CREATE INDEX IF NOT EXISTS idx_plantings_crop_catalog_id ON plantings(crop_catalog_id);');
   await database.execAsync('PRAGMA user_version = 4;');
