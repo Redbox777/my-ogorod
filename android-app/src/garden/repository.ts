@@ -52,21 +52,34 @@ export async function removeBed(id: number) {
 export async function listPlantings(): Promise<Planting[]> {
   const db = await getDatabase();
   return db.getAllAsync<Planting>(`
-    SELECT p.*, b.name AS bed_name, c.name AS crop_name
+    SELECT p.*, b.name AS bed_name, c.name AS crop_name, cc.name AS catalog_name
     FROM plantings p
     JOIN beds b ON b.id = p.bed_id
     JOIN crops c ON c.id = p.crop_id
+    LEFT JOIN crop_catalog cc ON cc.id = p.crop_catalog_id
     ORDER BY p.planted_on DESC, p.id DESC
   `);
 }
 
 export async function savePlanting(input: PlantingInput, id?: number) {
-  const cropName = clean(input.cropName);
-  if (!cropName) throw new Error('Введите название культуры.');
   if (!input.bedId) throw new Error('Выберите грядку.');
   validateDate(input.plantedOn);
 
   const db = await getDatabase();
+  let cropName = clean(input.cropName);
+  let catalogId: number | null = null;
+
+  if (input.cropCatalogId) {
+    const catalogItem = await db.getFirstAsync<{ id: number; name: string }>(
+      'SELECT id, name FROM crop_catalog WHERE id = ?',
+      input.cropCatalogId
+    );
+    if (!catalogItem) throw new Error('Выбранная культура не найдена в справочнике.');
+    cropName = catalogItem.name;
+    catalogId = catalogItem.id;
+  }
+  if (!cropName) throw new Error('Выберите культуру из справочника.');
+
   const normalizedName = cropName.toLocaleLowerCase('ru-RU');
   await db.runAsync(
     'INSERT INTO crops (name, normalized_name) VALUES (?, ?) ON CONFLICT(normalized_name) DO NOTHING',
@@ -85,14 +98,14 @@ export async function savePlanting(input: PlantingInput, id?: number) {
   if (id) {
     await db.runAsync(
       `UPDATE plantings
-       SET bed_id = ?, crop_id = ?, variety = ?, planted_on = ?, quantity = ?, notes = ?, updated_at = datetime('now')
+       SET bed_id = ?, crop_id = ?, crop_catalog_id = ?, variety = ?, planted_on = ?, quantity = ?, notes = ?, updated_at = datetime('now')
        WHERE id = ?`,
-      input.bedId, crop.id, variety, input.plantedOn, quantity, notes, id
+      input.bedId, crop.id, catalogId, variety, input.plantedOn, quantity, notes, id
     );
   } else {
     await db.runAsync(
-      'INSERT INTO plantings (bed_id, crop_id, variety, planted_on, quantity, notes) VALUES (?, ?, ?, ?, ?, ?)',
-      input.bedId, crop.id, variety, input.plantedOn, quantity, notes
+      'INSERT INTO plantings (bed_id, crop_id, crop_catalog_id, variety, planted_on, quantity, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
+      input.bedId, crop.id, catalogId, variety, input.plantedOn, quantity, notes
     );
   }
 }
