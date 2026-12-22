@@ -11,6 +11,26 @@ export type Crop = {
   normalized_name: string;
 };
 
+export type CropCatalogItem = {
+  id: number;
+  slug: string;
+  name: string;
+  category: string;
+  sowing_method: string;
+  days_to_harvest_min: number | null;
+  days_to_harvest_max: number | null;
+  harvest_basis: string;
+  sowing_depth_cm: string;
+  plant_spacing_cm: string;
+  row_spacing_cm: string;
+  sunlight: string;
+  watering: string;
+  soil: string;
+  harvest: string;
+  repeat_sowing_days: number | null;
+  care_notes: string;
+};
+
 export type Planting = {
   id: number;
   bed_id: number;
