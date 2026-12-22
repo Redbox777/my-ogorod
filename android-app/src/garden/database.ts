@@ -60,7 +60,12 @@ async function openDatabase() {
     CREATE INDEX IF NOT EXISTS idx_plantings_planted_on ON plantings(planted_on);
     CREATE INDEX IF NOT EXISTS idx_crop_catalog_category ON crop_catalog(category);
   `);
-  await database.execAsync('PRAGMA user_version = 2;');
+  const plantingColumns = await database.getAllAsync<{ name: string }>('PRAGMA table_info(plantings)');
+  if (!plantingColumns.some(column => column.name === 'crop_catalog_id')) {
+    await database.execAsync('ALTER TABLE plantings ADD COLUMN crop_catalog_id INTEGER REFERENCES crop_catalog(id) ON DELETE SET NULL;');
+  }
+  await database.execAsync('CREATE INDEX IF NOT EXISTS idx_plantings_crop_catalog_id ON plantings(crop_catalog_id);');
+  await database.execAsync('PRAGMA user_version = 3;');
   return database;
 }
 
