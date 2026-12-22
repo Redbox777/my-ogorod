@@ -1,0 +1,104 @@
+import * as Notifications from 'expo-notifications';
+import { Platform } from 'react-native';
+import type { GardenEvent } from './calendarEngine';
+
+const APP_MARKER = 'my-ogorod';
+const ANDROID_CHANNEL_ID = 'garden-work';
+
+export function configureGardenNotifications() {
+  Notifications.setNotificationHandler({
+    handleNotification: async () => ({
+      shouldPlaySound: true,
+      shouldSetBadge: false,
+      shouldShowBanner: true,
+      shouldShowList: true
+    })
+  });
+}
+
+async function ensureAndroidChannel() {
+  if (Platform.OS === 'android') {
+    await Notifications.setNotificationChannelAsync(ANDROID_CHANNEL_ID, {
+      name: 'Работы в огороде',
+      description: 'Напоминания о посадках, уходе и сборе урожая',
+      importance: Notifications.AndroidImportance.DEFAULT,
+      vibrationPattern: [0, 180, 120, 180],
+      lightColor: '#477A45'
+    });
+  }
+}
+
+export async function requestGardenReminderPermission(): Promise<boolean> {
+  await ensureAndroidChannel();
+  const current = await Notifications.getPermissionsAsync();
+  if (current.granted || current.status === 'granted') return true;
+  const requested = await Notifications.requestPermissionsAsync();
+  return requested.granted || requested.status === 'granted';
+}
+
+export async function getGardenReminderPermission(): Promise<boolean> {
+  await ensureAndroidChannel();
+  const current = await Notifications.getPermissionsAsync();
+  return current.granted || current.status === 'granted';
+}
+
+async function cancelGardenNotifications() {
+  const scheduled = await Notifications.getAllScheduledNotificationsAsync();
+  for (const request of scheduled) {
+    if (request.content.data?.app === APP_MARKER) {
+      await Notifications.cancelScheduledNotificationAsync(request.identifier);
+    }
+  }
+}
+
+export async function syncGardenReminders(
+  events: GardenEvent[],
+  completedEventIds: ReadonlySet<string>,
+  enabled: boolean
+): Promise<number> {
+  await cancelGardenNotifications();
+  if (!enabled || !(await getGardenReminderPermission())) return 0;
+
+  const now = new Date();
+  const candidates = events
+    .filter(event => !completedEventIds.has(event.id))
+    .map(event => {
+      const [year, month, day] = event.date.split('-').map(Number);
+      const triggerDate = new Date(year, month - 1, day, 9, 0, 0, 0);
+      return { event, triggerDate };
+    })
+    .filter(item => item.triggerDate.getTime() > now.getTime())
+    .sort((a, b) => a.triggerDate.getTime() - b.triggerDate.getTime())
+    .slice(0, 50);
+
+  let scheduledCount = 0;
+  for (const { event, triggerDate } of candidates) {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: event.title,
+        body: `${event.cropName} · ${event.bedName}. ${event.details}`,
+        data: { app: APP_MARKER, eventId: event.id, plantingId: event.plantingId },
+        ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {})
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: triggerDate,
+        ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {})
+      }
+    });
+    scheduledCount += 1;
+  }
+  return scheduledCount;
+}
+
+export async function sendTestGardenNotification(): Promise<void> {
+  await Notifications.scheduleNotificationAsync({
+    content: {
+      title: 'Мой огород',
+      body: 'Уведомления работают. Можно включить напоминания о работах.',
+      data: { app: APP_MARKER, test: true },
+      ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {})
+    },
+    trigger: null
+  });
+}
