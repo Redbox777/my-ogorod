@@ -1,0 +1,96 @@
+import { getDatabase } from './database';
+import type { Bed, BedInput, Planting, PlantingInput } from './types';
+
+function clean(value?: string) {
+  return value?.trim() ?? '';
+}
+
+function validateDate(value: string) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
+    throw new Error('Укажите дату в формате ГГГГ-ММ-ДД.');
+  }
+  const date = new Date(`${value}T00:00:00`);
+  if (Number.isNaN(date.getTime()) || date.toISOString().slice(0, 10) !== value) {
+    throw new Error('Проверьте дату: такой календарной даты нет.');
+  }
+}
+
+export async function listBeds(): Promise<Bed[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<Bed>('SELECT * FROM beds ORDER BY id ASC');
+}
+
+export async function saveBed(input: BedInput, id?: number) {
+  const name = clean(input.name);
+  if (!name) throw new Error('Введите название грядки.');
+  const db = await getDatabase();
+  if (id) {
+    await db.runAsync(
+      'UPDATE beds SET name = ?, description = ? WHERE id = ?',
+      name, clean(input.description) || null, id
+    );
+  } else {
+    await db.runAsync(
+      'INSERT INTO beds (name, description) VALUES (?, ?)',
+      name, clean(input.description) || null
+    );
+  }
+}
+
+export async function removeBed(id: number) {
+  const db = await getDatabase();
+  await db.runAsync('DELETE FROM beds WHERE id = ?', id);
+}
+
+export async function listPlantings(): Promise<Planting[]> {
+  const db = await getDatabase();
+  return db.getAllAsync<Planting>(`
+    SELECT p.*, b.name AS bed_name, c.name AS crop_name
+    FROM plantings p
+    JOIN beds b ON b.id = p.bed_id
+    JOIN crops c ON c.id = p.crop_id
+    ORDER BY p.planted_on DESC, p.id DESC
+  `);
+}
+
+export async function savePlanting(input: PlantingInput, id?: number) {
+  const cropName = clean(input.cropName);
+  if (!cropName) throw new Error('Введите название культуры.');
+  if (!input.bedId) throw new Error('Выберите грядку.');
+  validateDate(input.plantedOn);
+
+  const db = await getDatabase();
+  const normalizedName = cropName.toLocaleLowerCase('ru-RU');
+  await db.runAsync(
+    'INSERT INTO crops (name, normalized_name) VALUES (?, ?) ON CONFLICT(normalized_name) DO NOTHING',
+    cropName, normalizedName
+  );
+  const crop = await db.getFirstAsync<{ id: number }>(
+    'SELECT id FROM crops WHERE normalized_name = ?',
+    normalizedName
+  );
+  if (!crop) throw new Error('Не удалось сохранить культуру.');
+
+  const variety = clean(input.variety) || null;
+  const quantity = clean(input.quantity) || null;
+  const notes = clean(input.notes) || null;
+
+  if (id) {
+    await db.runAsync(
+      `UPDATE plantings
+       SET bed_id = ?, crop_id = ?, variety = ?, planted_on = ?, quantity = ?, notes = ?, updated_at = datetime('now')
+       WHERE id = ?`,
+      input.bedId, crop.id, variety, input.plantedOn, quantity, notes, id
+    );
+  } else {
+    await db.runAsync(
+      'INSERT INTO plantings (bed_id, crop_id, variety, planted_on, quantity, notes) VALUES (?, ?, ?, ?, ?, ?)',
+      input.bedId, crop.id, variety, input.plantedOn, quantity, notes
+    );
+  }
+}
+
+export async function removePlanting(id: number) {
+  const db = await getDatabase();
+  await db.runAsync('DELETE FROM plantings WHERE id = ?', id);
+}
