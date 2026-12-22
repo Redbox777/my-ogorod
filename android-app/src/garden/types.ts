@@ -47,6 +47,7 @@ export type Planting = {
   catalog_category: string | null;
   variety: string | null;
   planted_on: string;
+  planting_method: 'sowing' | 'transplant' | 'bulb';
   quantity: string | null;
   notes: string | null;
   created_at: string;
@@ -64,6 +65,7 @@ export type PlantingInput = {
   cropCatalogId?: number;
   variety?: string;
   plantedOn: string;
+  plantingMethod?: 'sowing' | 'transplant' | 'bulb';
   quantity?: string;
   notes?: string;
 };
