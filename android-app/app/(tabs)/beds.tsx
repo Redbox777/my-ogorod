@@ -23,6 +23,7 @@ export default function BedsScreen() {
   const [cropName, setCropName] = useState('');
   const [variety, setVariety] = useState('');
   const [plantedOn, setPlantedOn] = useState(today());
+  const [plantingMethod, setPlantingMethod] = useState<'sowing' | 'transplant' | 'bulb'>('sowing');
   const [quantity, setQuantity] = useState('');
   const [notes, setNotes] = useState('');
 
@@ -56,6 +57,7 @@ export default function BedsScreen() {
     setCatalogSearch('');
     setVariety('');
     setPlantedOn(today());
+    setPlantingMethod('sowing');
     setQuantity('');
     setNotes('');
     setEditingPlantingId(undefined);
@@ -88,6 +90,7 @@ export default function BedsScreen() {
         cropCatalogId: selectedCropCatalogId ?? undefined,
         variety,
         plantedOn,
+        plantingMethod,
         quantity,
         notes
       }, editingPlantingId);
@@ -105,6 +108,7 @@ export default function BedsScreen() {
     setCatalogSearch('');
     setVariety(planting.variety ?? '');
     setPlantedOn(planting.planted_on);
+    setPlantingMethod(planting.planting_method ?? 'sowing');
     setQuantity(planting.quantity ?? '');
     setNotes(planting.notes ?? '');
     setEditingPlantingId(planting.id);
@@ -189,7 +193,12 @@ export default function BedsScreen() {
           {selectedCropCatalogId ? <Text style={styles.helper}>Выбрано: {catalog.find(item => item.id === selectedCropCatalogId)?.name}. Характеристики будут связаны с посадкой.</Text> : <Text style={styles.helper}>Выберите культуру из списка выше.</Text>}
         </View>
         {field('Сорт', variety, setVariety, 'Название сорта (необязательно)')}
-        {field('Дата посева / высадки *', plantedOn, setPlantedOn, '2027-05-15', 'Формат: ГГГГ-ММ-ДД')}
+        {field('Дата события *', plantedOn, setPlantedOn, '2027-05-15', 'Формат: ГГГГ-ММ-ДД')}
+        <Text style={styles.label}>Что именно произошло?</Text>
+        <View style={styles.chips}>
+          {([{ value: 'sowing', label: 'Посев семян' }, { value: 'transplant', label: 'Высадка рассады' }, { value: 'bulb', label: 'Посадка луковицы' }] as const).map(option => <Pressable key={option.value} onPress={() => setPlantingMethod(option.value)} style={[styles.chip, plantingMethod === option.value && styles.chipSelected]}><Text style={[styles.chipText, plantingMethod === option.value && styles.chipTextSelected]}>{option.label}</Text></Pressable>)}
+        </View>
+        <Text style={styles.helper}>Это важно для расчёта сроков урожая: дата высадки рассады отличается от даты посева.</Text>
         {field('Количество', quantity, setQuantity, 'Например, 6 кустов или 2 ряда')}
         {field('Заметка', notes, setNotes, 'Дополнительная информация')}
         <View style={styles.actions}>
@@ -217,7 +226,7 @@ export default function BedsScreen() {
           {bedPlantings.length ? bedPlantings.map(item => <View key={item.id} style={styles.plantingRow}>
             <View style={styles.flex}>
               <Text style={styles.plantingName}>{item.crop_name}{item.variety ? ` · ${item.variety}` : ''}</Text>
-              <Text style={styles.helper}>Посадка: {item.planted_on}{item.quantity ? ` · ${item.quantity}` : ''}</Text>
+              <Text style={styles.helper}>{item.planting_method === 'transplant' ? 'Высадка' : item.planting_method === 'bulb' ? 'Посадка луковицы' : 'Посев'}: {item.planted_on}{item.quantity ? ` · ${item.quantity}` : ''}</Text>
               {item.notes ? <Text style={styles.helper}>{item.notes}</Text> : null}
             </View>
             <View style={styles.smallActions}>
