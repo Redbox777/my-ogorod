@@ -64,8 +64,12 @@ async function openDatabase() {
   if (!plantingColumns.some(column => column.name === 'crop_catalog_id')) {
     await database.execAsync('ALTER TABLE plantings ADD COLUMN crop_catalog_id INTEGER REFERENCES crop_catalog(id) ON DELETE SET NULL;');
   }
+  const plantingColumnsV4 = await database.getAllAsync<{ name: string }>('PRAGMA table_info(plantings)');
+  if (!plantingColumnsV4.some(column => column.name === 'planting_method')) {
+    await database.execAsync(\"ALTER TABLE plantings ADD COLUMN planting_method TEXT NOT NULL DEFAULT 'sowing';\");
+  }
   await database.execAsync('CREATE INDEX IF NOT EXISTS idx_plantings_crop_catalog_id ON plantings(crop_catalog_id);');
-  await database.execAsync('PRAGMA user_version = 3;');
+  await database.execAsync('PRAGMA user_version = 4;');
   return database;
 }
 
