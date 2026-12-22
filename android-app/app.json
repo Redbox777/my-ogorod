@@ -1,0 +1,20 @@
+{
+  "expo": {
+    "name": "Мой огород",
+    "slug": "my-ogorod",
+    "version": "0.1.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "automatic",
+    "scheme": "myogorod",
+    "plugins": ["expo-router"],
+    "android": {
+      "package": "ru.myogorod.app",
+      "adaptiveIcon": {
+        "backgroundColor": "#F1F5E9"
+      }
+    },
+    "experiments": {
+      "typedRoutes": true
+    }
+  }
+}
