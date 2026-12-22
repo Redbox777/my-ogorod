@@ -22,6 +22,26 @@ async function openDatabase() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
 
+    CREATE TABLE IF NOT EXISTS crop_catalog (
+      id INTEGER PRIMARY KEY AUTOINCREMENT,
+      slug TEXT NOT NULL UNIQUE,
+      name TEXT NOT NULL,
+      category TEXT NOT NULL,
+      sowing_method TEXT NOT NULL,
+      days_to_harvest_min INTEGER,
+      days_to_harvest_max INTEGER,
+      harvest_basis TEXT NOT NULL,
+      sowing_depth_cm TEXT NOT NULL,
+      plant_spacing_cm TEXT NOT NULL,
+      row_spacing_cm TEXT NOT NULL,
+      sunlight TEXT NOT NULL,
+      watering TEXT NOT NULL,
+      soil TEXT NOT NULL,
+      harvest TEXT NOT NULL,
+      repeat_sowing_days INTEGER,
+      care_notes TEXT NOT NULL
+    );
+
     CREATE TABLE IF NOT EXISTS plantings (
       id INTEGER PRIMARY KEY AUTOINCREMENT,
       bed_id INTEGER NOT NULL,
@@ -38,8 +58,9 @@ async function openDatabase() {
 
     CREATE INDEX IF NOT EXISTS idx_plantings_bed_id ON plantings(bed_id);
     CREATE INDEX IF NOT EXISTS idx_plantings_planted_on ON plantings(planted_on);
+    CREATE INDEX IF NOT EXISTS idx_crop_catalog_category ON crop_catalog(category);
   `);
-  await database.execAsync('PRAGMA user_version = 1;');
+  await database.execAsync('PRAGMA user_version = 2;');
   return database;
 }
 
