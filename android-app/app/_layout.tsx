@@ -1,22 +1,21 @@
 import { useEffect } from 'react';
-import { AppState } from 'react-native';
 import { Stack } from 'expo-router';
-import { configureGardenNotifications, refreshGardenRemindersFromDatabase } from '../src/garden/notificationService';
+import { configureGardenNotifications } from '../src/garden/notificationService';
 
 export default function RootLayout() {
   useEffect(() => {
+    // Keep app startup lightweight. Reminder restoration is performed
+    // when the Calendar screen is opened, not while the first screen mounts.
     configureGardenNotifications();
-    refreshGardenRemindersFromDatabase().catch(() => undefined);
-    const subscription = AppState.addEventListener('change', state => {
-      if (state === 'active') {
-        refreshGardenRemindersFromDatabase().catch(() => undefined);
-      }
-    });
-    return () => subscription.remove();
   }, []);
 
   return (
-    <Stack screenOptions={{ headerShown: false }}>
+    <Stack
+      screenOptions={{
+        headerShown: false,
+        animation: 'none'
+      }}
+    >
       <Stack.Screen name="(tabs)" />
     </Stack>
   );
