@@ -3,7 +3,7 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { listBeds, listPlantings, removeBed, removePlanting, saveBed, savePlanting } from '../../src/garden/repository';
 import type { Bed, Planting } from '../../src/garden/types';
 
-const today = () => new Date().toISOString().slice(0, 10);
+const today = () => { const date = new Date(); const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; };
 
 export default function BedsScreen() {
   const [beds, setBeds] = useState<Bed[]>([]);
