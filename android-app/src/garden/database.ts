@@ -65,7 +65,8 @@ async function openDatabase() {
       planting_id INTEGER NOT NULL,
       event_date TEXT NOT NULL,
       title TEXT NOT NULL,
-      completed_at TEXT NOT NULL DEFAULT (datetime('now'))
+      completed_at TEXT NOT NULL DEFAULT (datetime('now')),
+      FOREIGN KEY (planting_id) REFERENCES plantings(id) ON DELETE CASCADE
     );
 
     CREATE TABLE IF NOT EXISTS app_settings (
