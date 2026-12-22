@@ -37,6 +37,8 @@ export type Planting = {
   bed_name: string;
   crop_id: number;
   crop_name: string;
+  crop_catalog_id: number | null;
+  catalog_name: string | null;
   variety: string | null;
   planted_on: string;
   quantity: string | null;
@@ -52,7 +54,8 @@ export type BedInput = {
 
 export type PlantingInput = {
   bedId: number;
-  cropName: string;
+  cropName?: string;
+  cropCatalogId?: number;
   variety?: string;
   plantedOn: string;
   quantity?: string;
