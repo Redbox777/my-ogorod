@@ -14,13 +14,15 @@ export type GardenEvent = {
   approximate?: boolean;
 };
 
+export type CalendarCrop = Pick<CropCatalogItem, 'slug' | 'category' | 'days_to_harvest_min' | 'days_to_harvest_max' | 'harvest_basis' | 'repeat_sowing_days'>;
+
 function addDays(isoDate: string, days: number) {
   const [year, month, day] = isoDate.split('-').map(Number);
   const date = new Date(Date.UTC(year, month - 1, day + days));
   return date.toISOString().slice(0, 10);
 }
 
-function emergenceBuffer(crop: CropCatalogItem) {
+function emergenceBuffer(crop: CalendarCrop) {
   const slugDays: Record<string, number> = {
     carrot: 14, beetroot: 10, radish: 6, cucumber: 7, lettuce: 7,
     dill: 12, parsley: 18, spinach: 8, peas: 9, beans: 8, basil: 8,
@@ -29,23 +31,37 @@ function emergenceBuffer(crop: CropCatalogItem) {
   return slugDays[crop.slug] ?? 10;
 }
 
-export type CalendarCrop = Pick<CropCatalogItem, 'slug' | 'category' | 'days_to_harvest_min' | 'days_to_harvest_max' | 'harvest_basis' | 'repeat_sowing_days'>;\n\nfunction seedlingAgeAtTransplant(crop: CalendarCrop) {\n  const ages: Record<string, number> = { tomato: 50, pepper: 60, cabbage: 45, basil: 35, lettuce: 25, cucumber: 20, zucchini: 20 };\n  return ages[crop.slug] ?? 30;\n}\n\nexport function buildPlantingEvents(planting: Planting, crop: CalendarCrop | null): GardenEvent[] {
+function seedlingAgeAtTransplant(crop: CalendarCrop) {
+  const ages: Record<string, number> = {
+    tomato: 50, pepper: 60, cabbage: 45, basil: 35,
+    lettuce: 25, cucumber: 20, zucchini: 20
+  };
+  return ages[crop.slug] ?? 30;
+}
+
+export function buildPlantingEvents(planting: Planting, crop: CalendarCrop | null): GardenEvent[] {
   if (!crop) return [];
   const events: GardenEvent[] = [];
   const base = planting.planted_on;
   const prefix = `planting-${planting.id}`;
-  const approximate = true;
 
   if (crop.days_to_harvest_min != null && crop.days_to_harvest_max != null) {
     const fromEmergence = crop.harvest_basis.toLocaleLowerCase('ru-RU').includes('всход');
-    const buffer = planting.planting_method === 'transplant'\n      ? -seedlingAgeAtTransplant(crop)\n      : (fromEmergence && planting.planting_method === 'sowing' ? emergenceBuffer(crop) : 0);\n    const start = addDays(base, Math.max(1, crop.days_to_harvest_min + buffer));\n    const end = addDays(base, Math.max(1, crop.days_to_harvest_max + buffer));
+    const transplantAdjustment = planting.planting_method === 'transplant' ? -seedlingAgeAtTransplant(crop) : 0;
+    const emergenceAdjustment = planting.planting_method === 'sowing' && fromEmergence ? emergenceBuffer(crop) : 0;
+    const adjustment = transplantAdjustment || emergenceAdjustment;
+    const start = addDays(base, Math.max(1, crop.days_to_harvest_min + adjustment));
+    const end = addDays(base, Math.max(1, crop.days_to_harvest_max + adjustment));
+    let harvestDetails = 'Ориентировочный диапазон по справочнику. Реальный срок зависит от сорта и условий.';
+    if (planting.planting_method === 'transplant') {
+      harvestDetails = `Оценка скорректирована примерно на возраст рассады до высадки (${Math.abs(transplantAdjustment)} дн.). Уточняйте по сорту и фактическому состоянию растения.`;
+    } else if (fromEmergence) {
+      harvestDetails = `Расчёт от даты посева с ориентировочным запасом на появление всходов (${emergenceAdjustment} дн.).`;
+    }
     events.push({
       id: `${prefix}-harvest`, plantingId: planting.id, cropName: planting.crop_name,
       bedName: planting.bed_name, date: start, endDate: end, kind: 'harvest',
-      title: 'Ожидаемое начало сбора', details: fromEmergence
-        ? `Ориентир от даты посадки с запасом на появление всходов (${buffer} дн.). Проверяйте готовность растений.`
-        : 'Ориентировочный диапазон по справочнику. Реальный срок зависит от сорта и условий.',
-      approximate
+      title: 'Ожидаемое начало сбора', details: harvestDetails, approximate: true
     });
   }
 
@@ -55,15 +71,17 @@ export type CalendarCrop = Pick<CropCatalogItem, 'slug' | 'category' | 'days_to_
       bedName: planting.bed_name, date: addDays(base, crop.repeat_sowing_days),
       kind: 'repeat_sowing', title: 'Можно запланировать повторный посев',
       details: `Интервал из справочника — ${crop.repeat_sowing_days} дней. Повторяйте, если сезон и погода позволяют.`,
-      approximate
+      approximate: true
     });
   }
 
   events.push({
-    id: `${prefix}-emergence-check`, plantingId: planting.id, cropName: planting.crop_name,
+    id: `${prefix}-care-check`, plantingId: planting.id, cropName: planting.crop_name,
     bedName: planting.bed_name, date: addDays(base, 7), kind: 'care',
     title: planting.planting_method === 'transplant' ? 'Проверить приживаемость рассады' : 'Проверить появление всходов',
-    details: planting.planting_method === 'transplant' ? 'Осмотрите растения после высадки: нет ли увядания и повреждений.' : 'Осмотрите грядку. Срок появления всходов зависит от температуры, влажности и глубины посева.',
+    details: planting.planting_method === 'transplant'
+      ? 'Осмотрите растения после высадки: нет ли увядания и повреждений.'
+      : 'Осмотрите грядку. Срок появления всходов зависит от температуры, влажности и глубины посева.',
     approximate: true
   });
 
