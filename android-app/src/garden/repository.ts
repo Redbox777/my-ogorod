@@ -1,12 +1,13 @@
 import { getDatabase } from './database';
-import type { Bed, BedInput, Planting, PlantingInput } from './types';
+import { CROP_CATALOG } from './seedCatalog';
+import type { Bed, BedInput, CropCatalogItem, Planting, PlantingInput } from './types';
 
 function clean(value?: string) {
   return value?.trim() ?? '';
 }
 
 function validateDate(value: string) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(value)) {
+  if (!/^\\d{4}-\\d{2}-\\d{2}$/.test(value)) {
     throw new Error('Укажите дату в формате ГГГГ-ММ-ДД.');
   }
   const [year, month, day] = value.split('-').map(Number);
@@ -99,4 +100,27 @@ export async function savePlanting(input: PlantingInput, id?: number) {
 export async function removePlanting(id: number) {
   const db = await getDatabase();
   await db.runAsync('DELETE FROM plantings WHERE id = ?', id);
+}
+
+export async function listCropCatalog(): Promise<CropCatalogItem[]> {
+  const db = await getDatabase();
+  await db.withTransactionAsync(async () => {
+    for (const crop of CROP_CATALOG) {
+      await db.runAsync(
+        `INSERT OR IGNORE INTO crop_catalog (
+          slug, name, category, sowing_method, days_to_harvest_min, days_to_harvest_max,
+          harvest_basis, sowing_depth_cm, plant_spacing_cm, row_spacing_cm,
+          sunlight, watering, soil, harvest, repeat_sowing_days, care_notes
+        ) VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+        crop.slug, crop.name, crop.category, crop.sowing_method,
+        crop.days_to_harvest_min, crop.days_to_harvest_max, crop.harvest_basis,
+        crop.sowing_depth_cm, crop.plant_spacing_cm, crop.row_spacing_cm,
+        crop.sunlight, crop.watering, crop.soil, crop.harvest,
+        crop.repeat_sowing_days, crop.care_notes
+      );
+    }
+  });
+  return db.getAllAsync<CropCatalogItem>(
+    'SELECT * FROM crop_catalog ORDER BY category COLLATE NOCASE, name COLLATE NOCASE'
+  );
 }
