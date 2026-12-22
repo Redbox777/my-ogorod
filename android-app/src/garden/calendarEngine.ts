@@ -29,7 +29,7 @@ function emergenceBuffer(crop: CropCatalogItem) {
   return slugDays[crop.slug] ?? 10;
 }
 
-export function buildPlantingEvents(planting: Planting, crop: CropCatalogItem | null): GardenEvent[] {
+export type CalendarCrop = Pick<CropCatalogItem, 'slug' | 'category' | 'days_to_harvest_min' | 'days_to_harvest_max' | 'harvest_basis' | 'repeat_sowing_days'>;\n\nexport function buildPlantingEvents(planting: Planting, crop: CalendarCrop | null): GardenEvent[] {
   if (!crop) return [];
   const events: GardenEvent[] = [];
   const base = planting.planted_on;
