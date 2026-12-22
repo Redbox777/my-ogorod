@@ -39,6 +39,12 @@ export type Planting = {
   crop_name: string;
   crop_catalog_id: number | null;
   catalog_name: string | null;
+  catalog_repeat_sowing_days: number | null;
+  catalog_harvest_min: number | null;
+  catalog_harvest_max: number | null;
+  catalog_harvest_basis: string | null;
+  catalog_slug: string | null;
+  catalog_category: string | null;
   variety: string | null;
   planted_on: string;
   quantity: string | null;
