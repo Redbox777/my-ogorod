@@ -52,7 +52,12 @@ export async function removeBed(id: number) {
 export async function listPlantings(): Promise<Planting[]> {
   const db = await getDatabase();
   return db.getAllAsync<Planting>(`
-    SELECT p.*, b.name AS bed_name, c.name AS crop_name, cc.name AS catalog_name,\n           cc.repeat_sowing_days AS catalog_repeat_sowing_days,\n           cc.days_to_harvest_min AS catalog_harvest_min,\n           cc.days_to_harvest_max AS catalog_harvest_max,\n           cc.harvest_basis AS catalog_harvest_basis,\n           cc.slug AS catalog_slug, cc.category AS catalog_category
+    SELECT p.*, b.name AS bed_name, c.name AS crop_name, cc.name AS catalog_name,
+           cc.repeat_sowing_days AS catalog_repeat_sowing_days,
+           cc.days_to_harvest_min AS catalog_harvest_min,
+           cc.days_to_harvest_max AS catalog_harvest_max,
+           cc.harvest_basis AS catalog_harvest_basis,
+           cc.slug AS catalog_slug, cc.category AS catalog_category
     FROM plantings p
     JOIN beds b ON b.id = p.bed_id
     JOIN crops c ON c.id = p.crop_id
