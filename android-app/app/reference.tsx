@@ -1,11 +1,128 @@
+import { useEffect, useMemo, useState } from 'react';
+import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { listCropCatalog } from '../src/garden/repository';
+import type { CropCatalogItem } from '../src/garden/types';
+
+const ALL = 'Все';
 
 export default function ReferenceScreen() {
+  const [items, setItems] = useState<CropCatalogItem[]>([]);
+  const [category, setCategory] = useState(ALL);
+  const [query, setQuery] = useState('');
+  const [expandedId, setExpandedId] = useState<number | null>(null);
+  const [loading, setLoading] = useState(true);
+  const [error, setError] = useState('');
+
+  useEffect(() => {
+    let active = true;
+    listCropCatalog()
+      .then(data => { if (active) setItems(data); })
+      .catch(() => { if (active) setError('Не удалось загрузить справочник. Попробуйте открыть экран ещё раз.'); })
+      .finally(() => { if (active) setLoading(false); });
+    return () => { active = false; };
+  }, []);
+
+  const categories = useMemo(() => [ALL, ...Array.from(new Set(items.map(item => item.category)))], [items]);
+  const filtered = useMemo(() => {
+    const normalized = query.trim().toLocaleLowerCase('ru-RU');
+    return items.filter(item =>
+      (category === ALL || item.category === category) &&
+      (!normalized || item.name.toLocaleLowerCase('ru-RU').includes(normalized))
+    );
+  }, [items, category, query]);
+
   return <View style={styles.page}>
-    <Stack.Screen options={{ title: 'Справочник', headerShown: true, headerTintColor: '#314A31' }} />
-    <Text style={styles.title}>Справочник растений</Text>
-    <Text style={styles.body}>Здесь появится локальный каталог культур: сроки посева, уход, полив, освещение, почва, урожай и совместимость растений.</Text>
+    <Stack.Screen options={{ title: 'Справочник растений', headerShown: true, headerTintColor: '#314A31', headerStyle: { backgroundColor: '#F4F7F0' } }} />
+    <Text style={styles.intro}>Культуры, сроки выращивания и основные правила ухода.</Text>
+    <TextInput
+      value={query}
+      onChangeText={setQuery}
+      placeholder="Найти культуру..."
+      placeholderTextColor="#8A9785"
+      style={styles.search}
+      autoCorrect={false}
+    />
+    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+      {categories.map(item => <Pressable key={item} onPress={() => setCategory(item)} style={[styles.filter, category === item && styles.filterActive]}>
+        <Text style={[styles.filterText, category === item && styles.filterTextActive]}>{item}</Text>
+      </Pressable>)}
+    </ScrollView>
+    {loading ? <ActivityIndicator color="#477A45" style={styles.loader} /> :
+      error ? <Text style={styles.error}>{error}</Text> :
+      <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
+        <Text style={styles.count}>Культур в справочнике: {filtered.length}</Text>
+        {filtered.map(item => {
+          const expanded = expandedId === item.id;
+          const range = item.days_to_harvest_min && item.days_to_harvest_max
+            ? `${item.days_to_harvest_min}–${item.days_to_harvest_max} дней`
+            : 'Зависит от способа выращивания';
+          return <View key={item.id} style={styles.card}>
+            <Pressable onPress={() => setExpandedId(expanded ? null : item.id)} style={styles.cardHead}>
+              <View style={styles.cardTitleWrap}>
+                <Text style={styles.cropName}>{item.name}</Text>
+                <Text style={styles.category}>{item.category}</Text>
+              </View>
+              <View style={styles.summary}>
+                <Text style={styles.summaryValue}>{range}</Text>
+                <Text style={styles.summaryLabel}>до первого сбора · {item.harvest_basis.toLowerCase()}</Text>
+              </View>
+              <Text style={styles.chevron}>{expanded ? '−' : '+'}</Text>
+            </Pressable>
+            {expanded && <View style={styles.details}>
+              <Detail label="Как сеять" value={item.sowing_method} />
+              <Detail label="Глубина посева" value={item.sowing_depth_cm + ' см'} />
+              <Detail label="Расстояние между растениями" value={item.plant_spacing_cm + ' см'} />
+              <Detail label="Междурядья" value={item.row_spacing_cm + ' см'} />
+              <Detail label="Освещение" value={item.sunlight} />
+              <Detail label="Полив" value={item.watering} />
+              <Detail label="Почва" value={item.soil} />
+              <Detail label="Сбор урожая" value={item.harvest} />
+              <Detail label="Повторный посев" value={item.repeat_sowing_days ? `Ориентировочно каждые ${item.repeat_sowing_days} дней` : 'Не задан; зависит от культуры и сезона'} />
+              <Detail label="Примечания" value={item.care_notes} />
+            </View>}
+          </View>;
+        })}
+        {!filtered.length && <Text style={styles.empty}>Ничего не найдено. Попробуйте изменить запрос или категорию.</Text>}
+        <Text style={styles.disclaimer}>Справочные значения ориентировочные. Перед посевом учитывайте описание конкретного сорта, местный климат и фактическую погоду.</Text>
+      </ScrollView>
+    }
   </View>;
 }
-const styles = StyleSheet.create({ page: { flex: 1, backgroundColor: '#F4F7F0', padding: 20, gap: 12 }, title: { fontSize: 24, fontWeight: '800', color: '#263A28' }, body: { color: '#71806D', lineHeight: 22 } });
+
+function Detail({ label, value }: { label: string; value: string }) {
+  return <View style={styles.detailRow}>
+    <Text style={styles.detailLabel}>{label}</Text>
+    <Text style={styles.detailValue}>{value}</Text>
+  </View>;
+}
+
+const styles = StyleSheet.create({
+  page: { flex: 1, backgroundColor: '#F4F7F0', paddingHorizontal: 16, paddingTop: 14 },
+  intro: { color: '#667563', fontSize: 14, lineHeight: 20, marginBottom: 12 },
+  search: { backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E1E9DC', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: '#263A28', fontSize: 15 },
+  filters: { gap: 8, paddingVertical: 12 },
+  filter: { backgroundColor: '#E8EEE3', borderRadius: 18, paddingHorizontal: 13, paddingVertical: 8 },
+  filterActive: { backgroundColor: '#477A45' },
+  filterText: { color: '#53634F', fontSize: 12, fontWeight: '600' },
+  filterTextActive: { color: '#FFF' },
+  loader: { marginTop: 40 },
+  error: { color: '#A33B32', padding: 12 },
+  list: { paddingBottom: 28, gap: 10 },
+  count: { color: '#778473', fontSize: 12, marginBottom: 2 },
+  card: { backgroundColor: '#FFF', borderRadius: 15, borderWidth: 1, borderColor: '#E5EBE1', overflow: 'hidden' },
+  cardHead: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  cardTitleWrap: { flex: 1 },
+  cropName: { color: '#263A28', fontSize: 16, fontWeight: '800' },
+  category: { color: '#7A8975', fontSize: 11, marginTop: 3 },
+  summary: { alignItems: 'flex-end', maxWidth: 130 },
+  summaryValue: { color: '#477A45', fontWeight: '700', fontSize: 12 },
+  summaryLabel: { color: '#899486', fontSize: 9, marginTop: 3, textAlign: 'right' },
+  chevron: { color: '#477A45', fontSize: 22, fontWeight: '500', width: 18, textAlign: 'center' },
+  details: { borderTopWidth: 1, borderTopColor: '#EDF1E9', paddingHorizontal: 14, paddingBottom: 12 },
+  detailRow: { paddingTop: 10, gap: 3 },
+  detailLabel: { color: '#71806D', fontSize: 11, fontWeight: '700' },
+  detailValue: { color: '#354535', fontSize: 13, lineHeight: 19 },
+  empty: { color: '#778473', textAlign: 'center', padding: 24, lineHeight: 20 },
+  disclaimer: { color: '#899486', fontSize: 11, lineHeight: 17, paddingTop: 8, paddingBottom: 18 }
+});
