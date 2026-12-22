@@ -1,51 +1,38 @@
-# Мой огород — Android 1.0
+# Мой огород — Android
 
-Отдельная Android-версия приложения «Мой огород». Эта работа ведётся в ветке `android-v1`; исходный PWA-прототип в `main` не изменяется.
+Native Android-first application built with React Native, Expo and TypeScript.
 
-## Цель
+## Current implementation
 
-Простой личный помощник садовода: помнить, что и где посажено, показывать предстоящий уход и сборы, вести дневник и справочник культур.
+- Expo Router navigation and Russian-language screens.
+- Local SQLite database stored on the device as `my-ogorod.db`.
+- Beds: create, list, edit and delete.
+- Crops: created automatically and reused by normalized name.
+- Plantings: create, list, edit and delete; each planting is linked to a bed and a crop.
+- Planting dates are validated in YYYY-MM-DD format.
+- Calendar tab lists saved planting dates.
+- Deleting a bed also deletes its plantings; crop reference rows are retained.
+- No account, server or internet connection is required for garden data.
 
-## Принципы версии 1.0
+## Local setup
 
-- Android-first, интерфейс на русском языке.
-- Offline-first: данные огорода доступны без интернета.
-- Локальная база SQLite; без регистрации, аккаунта и собственного сервера.
-- Погода — отдельный экран; прогноз автоматически загружается из Open-Meteo при доступной сети и сохраняется в локальный кэш.
-- Если сети нет, показывать последний сохранённый прогноз и время его обновления.
-- Локальные уведомления Android.
-- Резервный экспорт и импорт данных в файл.
-- Сроки посадки, ухода и сбора ориентировочные и редактируемые.
-- Повторный сбор с одной посадки отличается от повторного посева новой партии.
+Use Node.js 22.13 or newer for Expo SDK 58.
 
-## Разделы
+```bash
+cd android-app
+npm install
+npx expo install --check
+npm run typecheck
+npx expo start
+```
 
-1. Главная — задачи на сегодня и ближайшие сборы.
-2. Мои грядки — грядки, культуры и посадки.
-3. Календарь — посадки, уход, повторные посевы и сборы.
-4. Погода — текущие условия и прогноз.
-5. Справочник — базовая информация о культурах.
-6. Дневник — выполненные работы, заметки и история.
-7. Настройки — местоположение, уведомления, резервная копия.
+If Expo reports dependency mismatches, run `npx expo install --fix` and commit the updated package manifest / lockfile.
 
-## Не входит в 1.0
+## Next implementation milestones
 
-Редактор/рисование участка, сообщество, аккаунты и сервер, распознавание растений, сложный ИИ-агроном и расширенная аналитика.
+1. Add culture catalog management and richer crop reference data.
+2. Add planting-derived care and harvest estimates, repeat harvests and repeat sowing.
+3. Add local notifications and backup export/import.
+4. Add Open-Meteo weather integration with local cache.
 
-## Техническое направление
-
-React Native + Expo + TypeScript; Expo Router; SQLite; локальные уведомления Expo; Open-Meteo Forecast API. Конкретные версии пакетов фиксируются при настройке проекта и проверке совместимости.
-
-## Порядок реализации
-
-1. Каркас приложения и навигация.
-2. Локальная база и модели данных.
-3. Грядки, посадки и календарь.
-4. Повторные сборы и повторные посевы.
-5. Справочник и дневник.
-6. Погода с кэшированием.
-7. Уведомления, резервная копия, проверка и APK.
-
-## Исходная база
-
-В корне репозитория сохранён ранний PWA/MVP в `my-ogorod-v1/`. Он служит источником идей и логики, но Android-приложение разрабатывается отдельно в `android-app/`, без разрушения старой версии.
+The previous PWA in `my-ogorod-v1/` is retained unchanged as a reference. This folder is the separate native Android application.
