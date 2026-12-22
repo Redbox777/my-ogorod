@@ -59,7 +59,20 @@ async function openDatabase() {
     CREATE INDEX IF NOT EXISTS idx_plantings_bed_id ON plantings(bed_id);
     CREATE INDEX IF NOT EXISTS idx_plantings_planted_on ON plantings(planted_on);
     CREATE INDEX IF NOT EXISTS idx_crop_catalog_category ON crop_catalog(category);
-\n    CREATE TABLE IF NOT EXISTS garden_task_completions (\n      event_id TEXT PRIMARY KEY,\n      planting_id INTEGER NOT NULL,\n      event_date TEXT NOT NULL,\n      title TEXT NOT NULL,\n      completed_at TEXT NOT NULL DEFAULT (datetime('now'))\n    );\n\n    CREATE TABLE IF NOT EXISTS app_settings (\n      setting_key TEXT PRIMARY KEY,\n      setting_value TEXT NOT NULL\n    );\n  `);
+
+    CREATE TABLE IF NOT EXISTS garden_task_completions (
+      event_id TEXT PRIMARY KEY,
+      planting_id INTEGER NOT NULL,
+      event_date TEXT NOT NULL,
+      title TEXT NOT NULL,
+      completed_at TEXT NOT NULL DEFAULT (datetime('now'))
+    );
+
+    CREATE TABLE IF NOT EXISTS app_settings (
+      setting_key TEXT PRIMARY KEY,
+      setting_value TEXT NOT NULL
+    );
+  `);
   const plantingColumns = await database.getAllAsync<{ name: string }>('PRAGMA table_info(plantings)');
   if (!plantingColumns.some(column => column.name === 'crop_catalog_id')) {
     await database.execAsync('ALTER TABLE plantings ADD COLUMN crop_catalog_id INTEGER REFERENCES crop_catalog(id) ON DELETE SET NULL;');
