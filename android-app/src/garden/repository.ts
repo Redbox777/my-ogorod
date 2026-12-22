@@ -137,3 +137,51 @@ export async function listCropCatalog(): Promise<CropCatalogItem[]> {
     'SELECT * FROM crop_catalog ORDER BY category COLLATE NOCASE, name COLLATE NOCASE'
   );
 }
+
+
+export async function listCompletedGardenTasks(): Promise<string[]> {
+  const db = await getDatabase();
+  const rows = await db.getAllAsync<{ event_id: string }>(
+    'SELECT event_id FROM garden_task_completions'
+  );
+  return rows.map(row => row.event_id);
+}
+
+export async function setGardenTaskCompleted(
+  event: { id: string; plantingId: number; date: string; title: string },
+  completed: boolean
+) {
+  const db = await getDatabase();
+  if (completed) {
+    await db.runAsync(
+      `INSERT INTO garden_task_completions (event_id, planting_id, event_date, title)
+       VALUES (?, ?, ?, ?)
+       ON CONFLICT(event_id) DO UPDATE SET
+         planting_id = excluded.planting_id,
+         event_date = excluded.event_date,
+         title = excluded.title,
+         completed_at = datetime('now')`,
+      event.id, event.plantingId, event.date, event.title
+    );
+  } else {
+    await db.runAsync('DELETE FROM garden_task_completions WHERE event_id = ?', event.id);
+  }
+}
+
+export async function getGardenRemindersEnabled(): Promise<boolean> {
+  const db = await getDatabase();
+  const row = await db.getFirstAsync<{ setting_value: string }>(
+    "SELECT setting_value FROM app_settings WHERE setting_key = 'garden_reminders_enabled'"
+  );
+  return row?.setting_value === 'true';
+}
+
+export async function setGardenRemindersEnabled(enabled: boolean) {
+  const db = await getDatabase();
+  await db.runAsync(
+    `INSERT INTO app_settings (setting_key, setting_value)
+     VALUES ('garden_reminders_enabled', ?)
+     ON CONFLICT(setting_key) DO UPDATE SET setting_value = excluded.setting_value`,
+    enabled ? 'true' : 'false'
+  );
+}
