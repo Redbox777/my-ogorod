@@ -98,14 +98,14 @@ export async function savePlanting(input: PlantingInput, id?: number) {
   if (id) {
     await db.runAsync(
       `UPDATE plantings
-       SET bed_id = ?, crop_id = ?, crop_catalog_id = ?, variety = ?, planted_on = ?, quantity = ?, notes = ?, updated_at = datetime('now')
+       SET bed_id = ?, crop_id = ?, crop_catalog_id = ?, variety = ?, planted_on = ?, planting_method = ?, quantity = ?, notes = ?, updated_at = datetime('now')
        WHERE id = ?`,
-      input.bedId, crop.id, catalogId, variety, input.plantedOn, quantity, notes, id
+      input.bedId, crop.id, catalogId, variety, input.plantedOn, input.plantingMethod ?? 'sowing', quantity, notes, id
     );
   } else {
     await db.runAsync(
-      'INSERT INTO plantings (bed_id, crop_id, crop_catalog_id, variety, planted_on, quantity, notes) VALUES (?, ?, ?, ?, ?, ?, ?)',
-      input.bedId, crop.id, catalogId, variety, input.plantedOn, quantity, notes
+      'INSERT INTO plantings (bed_id, crop_id, crop_catalog_id, variety, planted_on, planting_method, quantity, notes) VALUES (?, ?, ?, ?, ?, ?, ?, ?)',
+      input.bedId, crop.id, catalogId, variety, input.plantedOn, input.plantingMethod ?? 'sowing', quantity, notes
     );
   }
 }
