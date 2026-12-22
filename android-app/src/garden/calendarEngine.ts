@@ -43,7 +43,7 @@ export function buildPlantingEvents(planting: Planting, crop: CalendarCrop | nul
   if (!crop) return [];
   const events: GardenEvent[] = [];
   const base = planting.planted_on;
-  const prefix = `planting-${planting.id}`;
+  const prefix = `planting-${planting.id}-${base}`;
 
   if (crop.days_to_harvest_min != null && crop.days_to_harvest_max != null) {
     const fromEmergence = crop.harvest_basis.toLocaleLowerCase('ru-RU').includes('всход');
