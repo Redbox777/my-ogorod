@@ -1,6 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
-import type { GardenEvent } from './calendarEngine';
+import { buildPlantingEvents, sortGardenEvents, type GardenEvent } from './calendarEngine';
+import { getGardenRemindersEnabled, listCompletedGardenTasks, listPlantings } from './repository';
 
 const APP_MARKER = 'my-ogorod';
 const ANDROID_CHANNEL_ID = 'garden-work';
@@ -101,4 +102,33 @@ export async function sendTestGardenNotification(): Promise<void> {
     },
     trigger: null
   });
+}
+
+
+function localToday() {
+  const now = new Date();
+  const year = now.getFullYear();
+  const month = String(now.getMonth() + 1).padStart(2, '0');
+  const day = String(now.getDate()).padStart(2, '0');
+  return `${year}-${month}-${day}`;
+}
+
+export async function refreshGardenRemindersFromDatabase(): Promise<number> {
+  const [plantings, completed, enabled] = await Promise.all([
+    listPlantings(),
+    listCompletedGardenTasks(),
+    getGardenRemindersEnabled()
+  ]);
+  const events = sortGardenEvents(plantings.flatMap(planting => buildPlantingEvents(
+    planting,
+    planting.crop_catalog_id && planting.catalog_slug ? {
+      slug: planting.catalog_slug,
+      category: planting.catalog_category ?? '',
+      days_to_harvest_min: planting.catalog_harvest_min,
+      days_to_harvest_max: planting.catalog_harvest_max,
+      harvest_basis: planting.catalog_harvest_basis ?? '',
+      repeat_sowing_days: planting.catalog_repeat_sowing_days
+    } : null
+  ))).filter(event => event.date >= localToday());
+  return syncGardenReminders(events, new Set(completed), enabled);
 }
