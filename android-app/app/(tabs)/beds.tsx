@@ -1,13 +1,16 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { listBeds, listPlantings, removeBed, removePlanting, saveBed, savePlanting } from '../../src/garden/repository';
-import type { Bed, Planting } from '../../src/garden/types';
+import { listBeds, listPlantings, listCropCatalog, removeBed, removePlanting, saveBed, savePlanting } from '../../src/garden/repository';
+import type { Bed, CropCatalogItem, Planting } from '../../src/garden/types';
 
 const today = () => { const date = new Date(); const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; };
 
 export default function BedsScreen() {
   const [beds, setBeds] = useState<Bed[]>([]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
+  const [catalog, setCatalog] = useState<CropCatalogItem[]>([]);
+  const [catalogSearch, setCatalogSearch] = useState('');
+  const [selectedCropCatalogId, setSelectedCropCatalogId] = useState<number | null>(null);
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState('');
   const [bedName, setBedName] = useState('');
@@ -26,9 +29,10 @@ export default function BedsScreen() {
   const refresh = useCallback(async () => {
     try {
       setError('');
-      const [nextBeds, nextPlantings] = await Promise.all([listBeds(), listPlantings()]);
+      const [nextBeds, nextPlantings, nextCatalog] = await Promise.all([listBeds(), listPlantings(), listCropCatalog()]);
       setBeds(nextBeds);
       setPlantings(nextPlantings);
+      setCatalog(nextCatalog);
       if (!selectedBedId && nextBeds.length) setSelectedBedId(nextBeds[0].id);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось загрузить данные.');
@@ -48,6 +52,8 @@ export default function BedsScreen() {
 
   const resetPlantingForm = () => {
     setCropName('');
+    setSelectedCropCatalogId(null);
+    setCatalogSearch('');
     setVariety('');
     setPlantedOn(today());
     setQuantity('');
@@ -79,6 +85,7 @@ export default function BedsScreen() {
       await savePlanting({
         bedId: selectedBedId,
         cropName,
+        cropCatalogId: selectedCropCatalogId ?? undefined,
         variety,
         plantedOn,
         quantity,
@@ -94,6 +101,8 @@ export default function BedsScreen() {
   const startEditPlanting = (planting: Planting) => {
     setSelectedBedId(planting.bed_id);
     setCropName(planting.crop_name);
+    setSelectedCropCatalogId(planting.crop_catalog_id ?? null);
+    setCatalogSearch('');
     setVariety(planting.variety ?? '');
     setPlantedOn(planting.planted_on);
     setQuantity(planting.quantity ?? '');
@@ -166,7 +175,19 @@ export default function BedsScreen() {
             <Text style={[styles.chipText, selectedBedId === bed.id && styles.chipTextSelected]}>{bed.name}</Text>
           </Pressable>)}
         </View>
-        {field('Культура *', cropName, setCropName, 'Например, томат')}
+        <View style={styles.field}>
+          <Text style={styles.label}>Культура из справочника *</Text>
+          <TextInput value={catalogSearch} onChangeText={setCatalogSearch} placeholder="Найти: томат, огурец, морковь..." placeholderTextColor="#A0AA9A" style={styles.input} />
+          <View style={styles.catalogOptions}>
+            {catalog.filter(item => item.name.toLocaleLowerCase('ru-RU').includes(catalogSearch.trim().toLocaleLowerCase('ru-RU'))).slice(0, 30).map(item =>
+              <Pressable key={item.id} onPress={() => { setSelectedCropCatalogId(item.id); setCropName(item.name); }} style={[styles.catalogOption, selectedCropCatalogId === item.id && styles.catalogOptionSelected]}>
+                <Text style={[styles.catalogOptionText, selectedCropCatalogId === item.id && styles.catalogOptionTextSelected]}>{item.name}</Text>
+                <Text style={[styles.catalogCategory, selectedCropCatalogId === item.id && styles.catalogOptionTextSelected]}>{item.category}</Text>
+              </Pressable>
+            )}
+          </View>
+          {selectedCropCatalogId ? <Text style={styles.helper}>Выбрано: {catalog.find(item => item.id === selectedCropCatalogId)?.name}. Характеристики будут связаны с посадкой.</Text> : <Text style={styles.helper}>Выберите культуру из списка выше.</Text>}
+        </View>
         {field('Сорт', variety, setVariety, 'Название сорта (необязательно)')}
         {field('Дата посева / высадки *', plantedOn, setPlantedOn, '2027-05-15', 'Формат: ГГГГ-ММ-ДД')}
         {field('Количество', quantity, setQuantity, 'Например, 6 кустов или 2 ряда')}
@@ -241,6 +262,12 @@ const styles = StyleSheet.create({
   deleteText: { color: '#B14C43', fontSize: 11, fontWeight: '700' },
   plantingRow: { borderTopWidth: 1, borderTopColor: '#EDF1E9', paddingTop: 10, flexDirection: 'row', gap: 8 },
   plantingName: { color: '#3D503A', fontSize: 14, fontWeight: '700' },
+  catalogOptions: { maxHeight: 180, borderWidth: 1, borderColor: '#E4EBE0', borderRadius: 10, overflow: 'hidden' },
+  catalogOption: { paddingHorizontal: 11, paddingVertical: 9, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#EDF1E9' },
+  catalogOptionSelected: { backgroundColor: '#477A45' },
+  catalogOptionText: { color: '#354535', fontSize: 13, fontWeight: '600' },
+  catalogOptionTextSelected: { color: '#FFFFFF' },
+  catalogCategory: { color: '#8A9585', fontSize: 11 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
   chip: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 20, backgroundColor: '#EEF2EA' },
   chipSelected: { backgroundColor: '#477A45' },
