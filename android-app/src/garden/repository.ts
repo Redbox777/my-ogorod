@@ -183,8 +183,21 @@ export async function addManualPlannerTask(title:string,date:string,description=
 export async function updateGardenPlannerTaskStatus(id:string,status:GardenPlannerTask['status'],date?:string) {
   if(date) validateDate(date);
   const db=await getDatabase();
-  if(date) await db.runAsync(`UPDATE garden_planner_tasks SET status=?,task_date=?,updated_at=datetime('now') WHERE id=?`,status,date,id);
-  else await db.runAsync(`UPDATE garden_planner_tasks SET status=?,updated_at=datetime('now') WHERE id=?`,status,id);
+  await db.withTransactionAsync(async()=>{
+    const task=await db.getFirstAsync<{event_id:string|null;planting_id:number|null;task_date:string;title:string}>(
+      'SELECT event_id,planting_id,task_date,title FROM garden_planner_tasks WHERE id=?',id);
+    if(date) await db.runAsync(`UPDATE garden_planner_tasks SET status=?,task_date=?,updated_at=datetime('now') WHERE id=?`,status,date,id);
+    else await db.runAsync(`UPDATE garden_planner_tasks SET status=?,updated_at=datetime('now') WHERE id=?`,status,id);
+    if(task?.event_id) {
+      if(status==='completed' && task.planting_id!=null) {
+        await db.runAsync(`INSERT INTO garden_task_completions (event_id,planting_id,event_date,title) VALUES (?,?,?,?)
+          ON CONFLICT(event_id) DO UPDATE SET planting_id=excluded.planting_id,event_date=excluded.event_date,title=excluded.title,completed_at=datetime('now')`,
+          task.event_id,task.planting_id,date??task.task_date,task.title);
+      } else if(status!=='completed') {
+        await db.runAsync('DELETE FROM garden_task_completions WHERE event_id=?',task.event_id);
+      }
+    }
+  });
 }
 export async function removeGardenPlannerTask(id:string) {
   const db=await getDatabase(); await db.runAsync('DELETE FROM garden_planner_tasks WHERE id=?',id);
