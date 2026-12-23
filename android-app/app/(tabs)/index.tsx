@@ -3,10 +3,11 @@ import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { getDatabase } from '../../src/garden/database';
+import { listGardenPlannerTasks } from '../../src/garden/repository';
 import { buildPlantingEvents, sortGardenEvents, formatGardenDate } from '../../src/garden/calendarEngine';
 import type { Planting } from '../../src/garden/types';
 
-type HomeData = { name: string; beds: number; plantings: number; notes: number; today: { title: string; crop: string; date: string }[] };
+type HomeData = { name: string; beds: number; plantings: number; notes: number; today: { title: string; crop: string; date: string; completed:boolean }[] };
 
 function todayIso() {
   const d = new Date();
@@ -26,7 +27,7 @@ export default function HomeScreen() {
     (async () => {
       try {
         const db = await getDatabase();
-        const [nameRow, beds, plantings, notes] = await Promise.all([
+        const [nameRow, beds, plantings, notes, plannerTasks] = await Promise.all([
           db.getFirstAsync<{setting_value:string}>("SELECT setting_value FROM app_settings WHERE setting_key='display_name'"),
           db.getFirstAsync<{count:number}>('SELECT COUNT(*) AS count FROM beds'),
           db.getAllAsync<Planting>(`SELECT p.*, b.name AS bed_name, c.name AS crop_name,
@@ -35,20 +36,15 @@ export default function HomeScreen() {
             cc.harvest_basis AS catalog_harvest_basis, cc.slug AS catalog_slug, cc.category AS catalog_category
             FROM plantings p JOIN beds b ON b.id=p.bed_id JOIN crops c ON c.id=p.crop_id
             LEFT JOIN crop_catalog cc ON cc.id=p.crop_catalog_id ORDER BY p.planted_on DESC`),
-          db.getFirstAsync<{count:number}>('SELECT COUNT(*) AS count FROM garden_notes')
+          db.getFirstAsync<{count:number}>('SELECT COUNT(*) AS count FROM garden_notes'),
+          listGardenPlannerTasks()
         ]);
         const today = todayIso();
-        const events = sortGardenEvents(plantings.flatMap(p => buildPlantingEvents(p,
-          p.crop_catalog_id && p.catalog_slug ? {
-            slug:p.catalog_slug, category:p.catalog_category ?? '',
-            days_to_harvest_min:p.catalog_harvest_min, days_to_harvest_max:p.catalog_harvest_max,
-            harvest_basis:p.catalog_harvest_basis ?? '', repeat_sowing_days:p.catalog_repeat_sowing_days
-          } : null
-        ))).filter(e => e.date === today).slice(0, 4);
+        const todaysTasks = plannerTasks.filter(task => task.task_date === today).slice(0, 6);
         if (active) setData({
           name: nameRow?.setting_value?.trim() || 'Лина',
           beds: beds?.count ?? 0, plantings: plantings.length, notes: notes?.count ?? 0,
-          today: events.map(e => ({ title: e.title, crop: e.cropName, date: e.date }))
+          today: todaysTasks.map(task => ({ title: task.title, crop: [task.crop_name,task.bed_name].filter(Boolean).join(' · ') || (task.source === 'manual' ? 'Моя задача' : 'Работа по посадке'), date: task.task_date, completed: task.status === 'completed' }))
         });
       } catch {
         if (active) setData(current => ({ ...current, today: [] }));
@@ -87,7 +83,7 @@ export default function HomeScreen() {
       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>План на сегодня</Text><Pressable onPress={() => router.push('/planner')}><Text style={styles.link}>Планировщик</Text></Pressable></View>
       <View style={styles.panel}>
         {loading ? <Text style={styles.muted}>Загружаем ваш план…</Text> : data.today.length ? data.today.map((item, index) => (
-          <View key={index} style={styles.taskRow}><View style={styles.taskDot}/><View style={styles.flex}><Text style={styles.taskTitle}>{item.title}</Text><Text style={styles.muted}>{item.crop}</Text></View></View>
+          <View key={index} style={styles.taskRow}><View style={styles.taskDot}/><View style={styles.flex}><Text style={[styles.taskTitle, item.completed && styles.taskDone]}>{item.title}</Text><Text style={styles.muted}>{item.completed ? 'Выполнено · ' : ''}{item.crop}</Text></View></View>
         )) : <View style={styles.emptyState}><Ionicons name="sunny-outline" size={25} color="#73916B"/><Text style={styles.emptyTitle}>Пока нет дел на сегодня</Text><Text style={styles.muted}>Добавьте посадки — календарь рассчитает ориентировочные работы.</Text><Pressable onPress={() => router.push('/(tabs)/beds')}><Text style={styles.link}>Добавить первую посадку</Text></Pressable></View>}
       </View>
 
@@ -121,7 +117,7 @@ const styles = StyleSheet.create({
   statNumber:{color:'#FFFFFF',fontSize:21,fontWeight:'800'},statLabel:{color:'#C4D5BE',fontSize:10,marginTop:1},statDivider:{height:31,width:1,backgroundColor:'#527052'},
   sectionHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:3},sectionTitle:{color:'#263A28',fontSize:17,fontWeight:'800'},link:{color:'#477A45',fontSize:12,fontWeight:'800'},
   panel:{backgroundColor:'#FFFFFF',borderRadius:18,padding:15,borderWidth:1,borderColor:'#E4EBE0',gap:12},
-  taskRow:{flexDirection:'row',alignItems:'center',gap:11,borderBottomWidth:1,borderBottomColor:'#EFF2EC',paddingBottom:10},taskDot:{width:9,height:9,borderRadius:5,backgroundColor:'#77A16D'},taskTitle:{color:'#344A32',fontSize:13,fontWeight:'700'},flex:{flex:1},
+  taskRow:{flexDirection:'row',alignItems:'center',gap:11,borderBottomWidth:1,borderBottomColor:'#EFF2EC',paddingBottom:10},taskDot:{width:9,height:9,borderRadius:5,backgroundColor:'#77A16D'},taskTitle:{color:'#344A32',fontSize:13,fontWeight:'700'},taskDone:{textDecorationLine:'line-through',color:'#7A8774'},flex:{flex:1},
   emptyState:{alignItems:'center',gap:7,paddingVertical:9},emptyTitle:{color:'#354B32',fontSize:14,fontWeight:'800'},muted:{color:'#879282',fontSize:11,lineHeight:17,textAlign:'left'},
   grid:{flexDirection:'row',flexWrap:'wrap',gap:10},tile:{width:'48%',flexGrow:1,backgroundColor:'#FFFFFF',borderRadius:17,padding:14,borderWidth:1,borderColor:'#E4EBE0',minHeight:126,gap:5},
   pressed:{opacity:.78,transform:[{scale:.985}]},tileIcon:{width:39,height:39,borderRadius:13,backgroundColor:'#EAF1E5',alignItems:'center',justifyContent:'center',marginBottom:3},
