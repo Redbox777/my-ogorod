@@ -125,7 +125,7 @@ export async function restoreGardenBackup(input:unknown) {
   for(const key of keys) if(!Array.isArray((backup.data as any)[key])) throw new Error(`В копии отсутствует раздел: ${key}`);
   const db=await getDatabase();
   await db.withTransactionAsync(async()=>{
-    await db.execAsync('DELETE FROM garden_task_completions; DELETE FROM plantings; DELETE FROM beds; DELETE FROM crops; DELETE FROM crop_catalog; DELETE FROM garden_notes; DELETE FROM app_settings;');
+    await db.execAsync('DELETE FROM garden_planner_tasks; DELETE FROM garden_task_completions; DELETE FROM plantings; DELETE FROM beds; DELETE FROM crops; DELETE FROM crop_catalog; DELETE FROM garden_notes; DELETE FROM app_settings;');
     for(const row of backup.data!.beds) await db.runAsync('INSERT INTO beds (id,name,description,created_at) VALUES (?,?,?,?)',row.id,row.name,row.description??null,row.created_at);
     for(const row of backup.data!.crops) await db.runAsync('INSERT INTO crops (id,name,normalized_name,created_at) VALUES (?,?,?,?)',row.id,row.name,row.normalized_name,row.created_at);
     for(const row of backup.data!.crop_catalog) await db.runAsync(`INSERT INTO crop_catalog (id,slug,name,category,sowing_method,days_to_harvest_min,days_to_harvest_max,harvest_basis,sowing_depth_cm,plant_spacing_cm,row_spacing_cm,sunlight,watering,soil,harvest,repeat_sowing_days,care_notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
