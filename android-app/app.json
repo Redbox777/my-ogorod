@@ -13,6 +13,7 @@
     ],
     "android": {
       "package": "ru.myogorod.app",
+      "versionCode": 4,
       "adaptiveIcon": {
         "backgroundColor": "#F1F5E9",
         "foregroundImage": "./assets/icon.png"
