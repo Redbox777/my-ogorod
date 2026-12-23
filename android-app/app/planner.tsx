@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { addRecommendationToPlanner, addManualPlannerTask, listGardenPlannerTasks, removeGardenPlannerTask, updateGardenPlannerTaskStatus, type GardenPlannerTask } from '../src/garden/repository';
+import { addRecommendationToPlanner, addManualPlannerTask, listCompletedGardenTasks, listGardenPlannerTasks, removeGardenPlannerTask, updateGardenPlannerTaskStatus, type GardenPlannerTask } from '../src/garden/repository';
 import { buildPlantingEvents, formatGardenDate, sortGardenEvents, type GardenEvent } from '../src/garden/calendarEngine';
 import { refreshGardenRemindersFromDatabase } from '../src/garden/notificationService';
 import { listPlantings } from '../src/garden/repository';
@@ -26,6 +26,7 @@ function cropFor(planting:Planting) {
 export default function PlannerScreen() {
   const today=localIso();
   const [tasks,setTasks]=useState<GardenPlannerTask[]>([]);
+  const [completedEventIds,setCompletedEventIds]=useState<string[]>([]);
   const [recommendations,setRecommendations]=useState<GardenEvent[]>([]);
   const [title,setTitle]=useState('');
   const [description,setDescription]=useState('');
@@ -34,21 +35,25 @@ export default function PlannerScreen() {
   const [error,setError]=useState('');
 
   const reload=useCallback(async()=>{
-    const [saved,plantings]=await Promise.all([listGardenPlannerTasks(),listPlantings()]);
+    const [saved,plantings,completed]=await Promise.all([listGardenPlannerTasks(),listPlantings(),listCompletedGardenTasks()]);
+    const completedSet=new Set(completed);
     const events=sortGardenEvents(plantings.flatMap(p=>buildPlantingEvents(p,cropFor(p))))
-      .filter(event=>event.date>=today && event.date<=plusDays(today,60));
+      .filter(event=>event.date>=today && event.date<=plusDays(today,60) && !completedSet.has(event.id));
     setTasks(saved);
+    setCompletedEventIds(completed);
     setRecommendations(events);
   },[today]);
 
   useFocusEffect(useCallback(()=>{
     let active=true;
     setLoading(true);
-    Promise.all([listGardenPlannerTasks(),listPlantings()]).then(([saved,plantings])=>{
+    Promise.all([listGardenPlannerTasks(),listPlantings(),listCompletedGardenTasks()]).then(([saved,plantings,completed])=>{
       if(!active)return;
       setTasks(saved);
+      setCompletedEventIds(completed);
+      const completedSet=new Set(completed);
       setRecommendations(sortGardenEvents(plantings.flatMap(p=>buildPlantingEvents(p,cropFor(p))))
-        .filter(event=>event.date>=today && event.date<=plusDays(today,60)));
+        .filter(event=>event.date>=today && event.date<=plusDays(today,60) && !completedSet.has(event.id)));
       setError('');
     }).catch(e=>{if(active)setError(e instanceof Error?e.message:'Не удалось загрузить планировщик.');})
       .finally(()=>{if(active)setLoading(false);});
