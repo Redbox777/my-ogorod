@@ -26,7 +26,6 @@ function cropFor(planting:Planting) {
 export default function PlannerScreen() {
   const today=localIso();
   const [tasks,setTasks]=useState<GardenPlannerTask[]>([]);
-  const [completedEventIds,setCompletedEventIds]=useState<string[]>([]);
   const [recommendations,setRecommendations]=useState<GardenEvent[]>([]);
   const [title,setTitle]=useState('');
   const [description,setDescription]=useState('');
@@ -40,7 +39,6 @@ export default function PlannerScreen() {
     const events=sortGardenEvents(plantings.flatMap(p=>buildPlantingEvents(p,cropFor(p))))
       .filter(event=>event.date>=today && event.date<=plusDays(today,60) && !completedSet.has(event.id));
     setTasks(saved);
-    setCompletedEventIds(completed);
     setRecommendations(events);
   },[today]);
 
@@ -50,7 +48,6 @@ export default function PlannerScreen() {
     Promise.all([listGardenPlannerTasks(),listPlantings(),listCompletedGardenTasks()]).then(([saved,plantings,completed])=>{
       if(!active)return;
       setTasks(saved);
-      setCompletedEventIds(completed);
       const completedSet=new Set(completed);
       setRecommendations(sortGardenEvents(plantings.flatMap(p=>buildPlantingEvents(p,cropFor(p))))
         .filter(event=>event.date>=today && event.date<=plusDays(today,60) && !completedSet.has(event.id)));
