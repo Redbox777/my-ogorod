@@ -2,13 +2,14 @@
   "expo": {
     "name": "Мой огород",
     "slug": "my-ogorod",
-    "version": "0.1.0",
+    "version": "0.2.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "myogorod",
     "plugins": [
       "expo-router",
-      "expo-notifications"
+      "expo-notifications",
+      "expo-file-system"
     ],
     "android": {
       "package": "ru.myogorod.app",

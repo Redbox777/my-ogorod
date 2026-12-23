@@ -1,25 +1,31 @@
 import { router } from 'expo-router';
-import { StyleSheet, Text, Pressable, View } from 'react-native';
+import { Ionicons } from '@expo/vector-icons';
+import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 
 const items = [
-  { title: 'Справочник растений', route: '/reference', description: 'Посев, уход и сбор урожая' },
-  { title: 'Дневник', route: '/diary', description: 'Записи и история работ' },
-  { title: 'Настройки', route: '/settings', description: 'Местоположение, уведомления и резервная копия' }
+  { title: 'Справочник растений', description: 'Посев, уход и сроки выращивания', icon: 'library-outline', route: '/reference' },
+  { title: 'Погода', description: 'Прогноз для вашего участка', icon: 'cloud-outline', route: '/weather' },
+  { title: 'Настройки и резервная копия', description: 'Имя, экспорт и восстановление данных', icon: 'settings-outline', route: '/settings' },
+  { title: 'Диагностика', description: 'Проверка базы и журнал технических событий', icon: 'pulse-outline', route: '/diagnostics' }
 ] as const;
 
 export default function MoreScreen() {
-  return <View style={styles.page}>
+  return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
     <Text style={styles.title}>Ещё</Text>
-    {items.map(item => <Pressable key={item.route} onPress={() => router.push(item.route)} style={styles.card}>
-      <Text style={styles.cardTitle}>{item.title}</Text>
-      <Text style={styles.body}>{item.description}</Text>
+    <Text style={styles.subtitle}>Дополнительные инструменты для вашего огорода.</Text>
+    {items.map(item => <Pressable key={item.route} onPress={() => router.push(item.route)} style={({pressed}) => [styles.card, pressed && styles.pressed]}>
+      <View style={styles.icon}><Ionicons name={item.icon as any} size={22} color="#477A45"/></View>
+      <View style={styles.flex}><Text style={styles.cardTitle}>{item.title}</Text><Text style={styles.body}>{item.description}</Text></View>
+      <Ionicons name="chevron-forward" size={19} color="#91A28B"/>
     </Pressable>)}
-  </View>;
+    <Text style={styles.footer}>Мой огород · локальное приложение без обязательной регистрации.</Text>
+  </ScrollView>;
 }
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F4F7F0', padding: 20, paddingTop: 30, gap: 12 },
-  title: { fontSize: 27, fontWeight: '800', color: '#263A28', marginBottom: 4 },
-  card: { backgroundColor: '#FFF', borderRadius: 16, padding: 17, borderColor: '#E7EDE3', borderWidth: 1, gap: 5 },
-  cardTitle: { fontSize: 16, fontWeight: '700', color: '#314A31' },
-  body: { color: '#71806D', lineHeight: 19, fontSize: 13 }
+  page:{flex:1,backgroundColor:'#F4F7F0'},content:{padding:18,paddingTop:28,paddingBottom:32,gap:12},
+  title:{fontSize:28,fontWeight:'900',color:'#263A28'},subtitle:{color:'#71806D',fontSize:13,lineHeight:19,marginBottom:5},
+  card:{backgroundColor:'#FFF',borderRadius:17,padding:15,borderColor:'#E4EBE0',borderWidth:1,flexDirection:'row',alignItems:'center',gap:12,minHeight:78},
+  icon:{width:42,height:42,borderRadius:14,backgroundColor:'#EAF1E5',alignItems:'center',justifyContent:'center'},flex:{flex:1,gap:4},
+  cardTitle:{fontSize:14,fontWeight:'800',color:'#314A31'},body:{color:'#879282',lineHeight:17,fontSize:11},pressed:{opacity:.75},
+  footer:{color:'#9AA394',fontSize:10,textAlign:'center',marginTop:14}
 });

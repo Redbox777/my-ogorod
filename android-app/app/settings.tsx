@@ -1,11 +1,25 @@
+import { useEffect, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { File, Paths } from 'expo-file-system';
+import * as Sharing from 'expo-sharing';
 import { Stack } from 'expo-router';
-import { StyleSheet, Text, View } from 'react-native';
+import { createGardenBackup, readAppSetting, restoreGardenBackup, saveAppSetting, recordDiagnostic } from '../src/garden/repository';
 
 export default function SettingsScreen() {
-  return <View style={styles.page}>
-    <Stack.Screen options={{ title: 'Настройки', headerShown: true, headerTintColor: '#314A31' }} />
+  const [name,setName]=useState('Лина');
+  const [saving,setSaving]=useState(false);
+  const [busy,setBusy]=useState(false);
+  useEffect(()=>{readAppSetting('display_name','Лина').then(setName).catch(e=>void recordDiagnostic('settings.load',e));},[]);
+  const saveName=async()=>{try{setSaving(true);await saveAppSetting('display_name',name.trim()||'Лина');Alert.alert('Сохранено','Имя будет отображаться на главном экране.');}catch(e){await recordDiagnostic('settings.save',e);Alert.alert('Ошибка','Не удалось сохранить имя.');}finally{setSaving(false);}};
+  const exportBackup=async()=>{try{setBusy(true);const backup=await createGardenBackup();const file=new File(Paths.cache,`my-ogorod-backup-${new Date().toISOString().slice(0,10)}.json`);if(file.exists)file.delete();file.create();await file.write(JSON.stringify(backup,null,2));if(await Sharing.isAvailableAsync())await Sharing.shareAsync(file.uri,{mimeType:'application/json',dialogTitle:'Сохранить резервную копию'});else Alert.alert('Копия создана',file.uri);}catch(e){await recordDiagnostic('backup.export',e);Alert.alert('Ошибка экспорта',e instanceof Error?e.message:'Не удалось создать копию.');}finally{setBusy(false);}};
+  const importBackup=async()=>{try{setBusy(true);const picked=await File.pickFileAsync({mimeTypes:['application/json']});if(picked.canceled)return;const parsed=JSON.parse(await picked.result.text());Alert.alert('Восстановить резервную копию?','Текущие данные на устройстве будут заменены данными из выбранного файла.',[{text:'Отмена',style:'cancel'},{text:'Восстановить',style:'destructive',onPress:async()=>{try{await restoreGardenBackup(parsed);const restoredName=await readAppSetting('display_name','Лина');setName(restoredName);Alert.alert('Готово','Резервная копия восстановлена.');}catch(e){await recordDiagnostic('backup.restore',e);Alert.alert('Не удалось восстановить',e instanceof Error?e.message:'Файл повреждён.');}}}]);}catch(e){await recordDiagnostic('backup.import',e);Alert.alert('Ошибка импорта',e instanceof Error?e.message:'Не удалось прочитать файл.');}finally{setBusy(false);}};
+  return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
+    <Stack.Screen options={{title:'Настройки',headerShown:true,headerTintColor:'#314A31',headerStyle:{backgroundColor:'#F4F7F0'}}}/>
     <Text style={styles.title}>Настройки</Text>
-    <Text style={styles.body}>Здесь будут имя, местоположение, тема, уведомления и экспорт/импорт резервной копии.</Text>
-  </View>;
+    <Text style={styles.subtitle}>Приложение работает без аккаунта. Ваши записи хранятся локально на телефоне.</Text>
+    <View style={styles.card}><Text style={styles.cardTitle}>Профиль</Text><Text style={styles.label}>Как к вам обращаться на главном экране?</Text><TextInput value={name} onChangeText={setName} placeholder="Например, Лина" style={styles.input} placeholderTextColor="#91A08C"/><Pressable disabled={saving} onPress={()=>void saveName()} style={styles.primary}><Text style={styles.primaryText}>{saving?'Сохраняем…':'Сохранить имя'}</Text></Pressable></View>
+    <View style={styles.card}><Text style={styles.cardTitle}>Резервная копия</Text><Text style={styles.body}>Экспорт включает грядки, культуры, посадки, отметки календаря, заметки и настройки. Файл можно сохранить отдельно и перенести на другой телефон.</Text><Pressable disabled={busy} onPress={()=>void exportBackup()} style={styles.primary}><Text style={styles.primaryText}>{busy?'Подождите…':'↓ Создать и сохранить копию'}</Text></Pressable><Pressable disabled={busy} onPress={()=>void importBackup()} style={styles.secondary}><Text style={styles.secondaryText}>↑ Восстановить из файла</Text></Pressable><Text style={styles.warning}>При восстановлении текущие данные будут заменены. Перед этим рекомендуется создать свежую копию.</Text></View>
+    <View style={styles.card}><Text style={styles.cardTitle}>Приложение</Text><Text style={styles.body}>Мой огород · Android · версия 0.2.0</Text><Text style={styles.body}>Без регистрации · локальная база SQLite · локальные напоминания.</Text></View>
+  </ScrollView>;
 }
-const styles = StyleSheet.create({ page: { flex: 1, backgroundColor: '#F4F7F0', padding: 20, gap: 12 }, title: { fontSize: 24, fontWeight: '800', color: '#263A28' }, body: { color: '#71806D', lineHeight: 22 } });
+const styles=StyleSheet.create({page:{flex:1,backgroundColor:'#F4F7F0'},content:{padding:18,paddingTop:18,paddingBottom:35,gap:13},title:{fontSize:26,fontWeight:'900',color:'#263A28'},subtitle:{color:'#71806D',fontSize:13,lineHeight:19},card:{backgroundColor:'#FFF',borderRadius:17,padding:16,borderWidth:1,borderColor:'#E4EBE0',gap:10},cardTitle:{fontSize:16,fontWeight:'800',color:'#314A31'},label:{fontSize:12,fontWeight:'700',color:'#53664F'},input:{borderWidth:1,borderColor:'#DDE5D8',backgroundColor:'#FBFCFA',borderRadius:10,padding:12,color:'#2D3E2C'},primary:{backgroundColor:'#477A45',padding:13,borderRadius:11,alignItems:'center'},primaryText:{color:'#FFF',fontWeight:'800',fontSize:13},secondary:{backgroundColor:'#E5EEDF',padding:13,borderRadius:11,alignItems:'center'},secondaryText:{color:'#365D34',fontWeight:'800',fontSize:13},body:{color:'#71806D',fontSize:12,lineHeight:19},warning:{color:'#A16A37',fontSize:11,lineHeight:16}});

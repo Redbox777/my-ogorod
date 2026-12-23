@@ -1,22 +1,19 @@
 # Мой огород — Android
 
-Native Android-first application built with React Native, Expo and TypeScript.
+Native Android application built with React Native, Expo SDK 58 and TypeScript.
 
-## Current implementation
+## Implemented
+- Expo Router with a five-item bottom navigation: Home, Garden, Calendar, Diary, More.
+- Local SQLite database with schema migration; no account or mandatory network connection.
+- Beds and plantings CRUD, crop catalog, calculated calendar events and local reminders.
+- Diary notes CRUD.
+- Display name preference.
+- JSON backup export and restore for beds, crops, crop catalog, plantings, completed calendar tasks, settings and diary notes.
+- Local diagnostic journal and SQLite health check.
+- Home dashboard with live local counts, today's calculated tasks and navigation shortcuts.
 
-- Expo Router navigation and Russian-language screens.
-- Local SQLite database stored on the device as `my-ogorod.db`.
-- Beds: create, list, edit and delete.
-- Crops: created automatically and reused by normalized name.
-- Plantings: create, list, edit and delete; each planting is linked to a bed and a crop.
-- Planting dates are validated in YYYY-MM-DD format.
-- Calendar tab lists saved planting dates.
-- Deleting a bed also deletes its plantings; crop reference rows are retained.
-- No account, server or internet connection is required for garden data.
-
-## Local setup
-
-Use Node.js 22.13 or newer for Expo SDK 58.
+## Setup
+Node.js 22.13+.
 
 ```bash
 cd android-app
@@ -26,13 +23,7 @@ npm run typecheck
 npx expo start
 ```
 
-If Expo reports dependency mismatches, run `npx expo install --fix` and commit the updated package manifest / lockfile.
+## Important validation
+CI verifies dependency compatibility, TypeScript and release APK compilation. A successful cloud build does not replace installation and interaction testing on a physical Android device.
 
-## Next implementation milestones
-
-1. Add culture catalog management and richer crop reference data.
-2. Add planting-derived care and harvest estimates, repeat harvests and repeat sowing.
-3. Add local notifications and backup export/import.
-4. Add Open-Meteo weather integration with local cache.
-
-The previous PWA in `my-ogorod-v1/` is retained unchanged as a reference. This folder is the separate native Android application.
+The previous PWA remains in `my-ogorod-v1/` on `main`. Do not merge this Android branch into `main` as part of routine Android development.

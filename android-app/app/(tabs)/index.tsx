@@ -1,41 +1,131 @@
-import { ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useCallback, useState } from 'react';
+import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
+import { useFocusEffect, router } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { getDatabase } from '../../src/garden/database';
+import { buildPlantingEvents, sortGardenEvents, formatGardenDate } from '../../src/garden/calendarEngine';
+import type { Planting } from '../../src/garden/types';
 
-function Panel({ title, children }: { title: string; children: React.ReactNode }) {
-  return <View style={styles.panel}><Text style={styles.panelTitle}>{title}</Text>{children}</View>;
+type HomeData = { name: string; beds: number; plantings: number; notes: number; today: { title: string; crop: string; date: string }[] };
+
+function todayIso() {
+  const d = new Date();
+  return `${d.getFullYear()}-${String(d.getMonth()+1).padStart(2,'0')}-${String(d.getDate()).padStart(2,'0')}`;
+}
+function greeting() {
+  const hour = new Date().getHours();
+  return hour < 11 ? 'Доброе утро' : hour < 17 ? 'Добрый день' : 'Добрый вечер';
 }
 
 export default function HomeScreen() {
+  const [data, setData] = useState<HomeData>({ name: 'Лина', beds: 0, plantings: 0, notes: 0, today: [] });
+  const [loading, setLoading] = useState(true);
+
+  useFocusEffect(useCallback(() => {
+    let active = true;
+    (async () => {
+      try {
+        const db = await getDatabase();
+        const [nameRow, beds, plantings, notes] = await Promise.all([
+          db.getFirstAsync<{setting_value:string}>(\"SELECT setting_value FROM app_settings WHERE setting_key='display_name'\"),
+          db.getFirstAsync<{count:number}>('SELECT COUNT(*) AS count FROM beds'),
+          db.getAllAsync<Planting>(`SELECT p.*, b.name AS bed_name, c.name AS crop_name,
+            cc.name AS catalog_name, cc.repeat_sowing_days AS catalog_repeat_sowing_days,
+            cc.days_to_harvest_min AS catalog_harvest_min, cc.days_to_harvest_max AS catalog_harvest_max,
+            cc.harvest_basis AS catalog_harvest_basis, cc.slug AS catalog_slug, cc.category AS catalog_category
+            FROM plantings p JOIN beds b ON b.id=p.bed_id JOIN crops c ON c.id=p.crop_id
+            LEFT JOIN crop_catalog cc ON cc.id=p.crop_catalog_id ORDER BY p.planted_on DESC`),
+          db.getFirstAsync<{count:number}>('SELECT COUNT(*) AS count FROM garden_notes')
+        ]);
+        const today = todayIso();
+        const events = sortGardenEvents(plantings.flatMap(p => buildPlantingEvents(p,
+          p.crop_catalog_id && p.catalog_slug ? {
+            slug:p.catalog_slug, category:p.catalog_category ?? '',
+            days_to_harvest_min:p.catalog_harvest_min, days_to_harvest_max:p.catalog_harvest_max,
+            harvest_basis:p.catalog_harvest_basis ?? '', repeat_sowing_days:p.catalog_repeat_sowing_days
+          } : null
+        ))).filter(e => e.date === today).slice(0, 4);
+        if (active) setData({
+          name: nameRow?.setting_value?.trim() || 'Лина',
+          beds: beds?.count ?? 0, plantings: plantings.length, notes: notes?.count ?? 0,
+          today: events.map(e => ({ title: e.title, crop: e.cropName, date: e.date }))
+        });
+      } catch {
+        if (active) setData(current => ({ ...current, today: [] }));
+      } finally { if (active) setLoading(false); }
+    })();
+    return () => { active = false; };
+  }, []));
+
+  const dateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  const quick = [
+    { title: 'Мои грядки', sub: `${data.beds} грядок · ${data.plantings} посадок`, icon: 'leaf-outline', route: '/(tabs)/beds' },
+    { title: 'Календарь', sub: 'Работы и сроки урожая', icon: 'calendar-outline', route: '/(tabs)/calendar' },
+    { title: 'Дневник', sub: `${data.notes} записей и наблюдений`, icon: 'book-outline', route: '/(tabs)/diary' },
+    { title: 'Справочник', sub: 'Посев, уход и сбор культур', icon: 'library-outline', route: '/reference' }
+  ] as const;
+
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-      <Text style={styles.eyebrow}>МОЙ ОГОРОД</Text>
-      <Text style={styles.title}>Добро пожаловать, Алина!</Text>
-      <Text style={styles.subtitle}>Ваш сад — в порядке, шаг за шагом.</Text>
-      <Panel title="На сегодня">
-        <Text style={styles.empty}>Пока нет запланированных дел.</Text>
-        <Text style={styles.hint}>Добавьте посадки — и здесь появятся подсказки по уходу.</Text>
-      </Panel>
-      <Panel title="Ближайший урожай">
-        <Text style={styles.empty}>Пока нечего собирать.</Text>
-        <Text style={styles.hint}>После добавления растений приложение рассчитает примерные сроки.</Text>
-      </Panel>
-      <Panel title="Погода">
-        <Text style={styles.empty}>Прогноз появится после подключения погоды.</Text>
-        <Text style={styles.hint}>Последние данные будут доступны и без интернета.</Text>
-      </Panel>
-      <Text style={styles.footer}>Все даты и сроки — ориентировочные. Их можно будет изменить.</Text>
+    <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+      <View style={styles.hero}>
+        <View style={styles.heroTop}>
+          <View style={styles.brand}><Ionicons name="leaf" size={17} color="#DCEBD5"/><Text style={styles.brandText}>МОЙ ОГОРОД</Text></View>
+          <Pressable onPress={() => router.push('/settings')} style={styles.settingsButton}><Ionicons name="settings-outline" size={20} color="#FFFFFF"/></Pressable>
+        </View>
+        <Text style={styles.greeting}>{greeting()},</Text>
+        <Text style={styles.name}>{data.name}! 🌱</Text>
+        <Text style={styles.date}>{dateLabel}</Text>
+        <View style={styles.heroStats}>
+          <View><Text style={styles.statNumber}>{data.beds}</Text><Text style={styles.statLabel}>грядок</Text></View>
+          <View style={styles.statDivider}/>
+          <View><Text style={styles.statNumber}>{data.plantings}</Text><Text style={styles.statLabel}>посадок</Text></View>
+          <View style={styles.statDivider}/>
+          <View><Text style={styles.statNumber}>{data.notes}</Text><Text style={styles.statLabel}>записей</Text></View>
+        </View>
+      </View>
+
+      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>План на сегодня</Text><Pressable onPress={() => router.push('/(tabs)/calendar')}><Text style={styles.link}>В календарь</Text></Pressable></View>
+      <View style={styles.panel}>
+        {loading ? <Text style={styles.muted}>Загружаем ваш план…</Text> : data.today.length ? data.today.map((item, index) => (
+          <View key={index} style={styles.taskRow}><View style={styles.taskDot}/><View style={styles.flex}><Text style={styles.taskTitle}>{item.title}</Text><Text style={styles.muted}>{item.crop}</Text></View></View>
+        )) : <View style={styles.emptyState}><Ionicons name="sunny-outline" size={25} color="#73916B"/><Text style={styles.emptyTitle}>Пока нет дел на сегодня</Text><Text style={styles.muted}>Добавьте посадки — календарь рассчитает ориентировочные работы.</Text><Pressable onPress={() => router.push('/(tabs)/beds')}><Text style={styles.link}>Добавить первую посадку</Text></Pressable></View>}
+      </View>
+
+      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Ваш огород</Text><Text style={styles.muted}>Быстрый доступ</Text></View>
+      <View style={styles.grid}>
+        {quick.map(item => <Pressable key={item.title} onPress={() => router.push(item.route)} style={({pressed}) => [styles.tile, pressed && styles.pressed]}>
+          <View style={styles.tileIcon}><Ionicons name={item.icon as any} size={23} color="#477A45"/></View>
+          <Text style={styles.tileTitle}>{item.title}</Text><Text style={styles.tileSub}>{item.sub}</Text>
+          <Ionicons name="arrow-forward" size={16} color="#91A28B" style={styles.tileArrow}/>
+        </Pressable>)}
+      </View>
+
+      <Pressable onPress={() => router.push('/weather')} style={styles.weatherCard}>
+        <View style={styles.weatherIcon}><Ionicons name="cloud-sun-outline" size={25} color="#477A45"/></View>
+        <View style={styles.flex}><Text style={styles.weatherTitle}>Погода для вашего участка</Text><Text style={styles.muted}>Открыть прогноз и условия для работ</Text></View>
+        <Ionicons name="chevron-forward" size={19} color="#789074"/>
+      </Pressable>
+      <Text style={styles.footer}>Ваши данные хранятся на устройстве. Интернет нужен только для онлайн-функций, например прогноза погоды.</Text>
     </ScrollView>
   );
 }
 
 const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F4F7F0' },
-  content: { padding: 20, paddingTop: 28, gap: 14 },
-  eyebrow: { color: '#62815A', fontSize: 11, fontWeight: '800', letterSpacing: 1.8 },
-  title: { color: '#263A28', fontSize: 27, lineHeight: 33, fontWeight: '800' },
-  subtitle: { color: '#71806D', fontSize: 14, marginBottom: 6 },
-  panel: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 17, gap: 8, borderWidth: 1, borderColor: '#E7EDE3' },
-  panelTitle: { color: '#314A31', fontSize: 16, fontWeight: '700' },
-  empty: { color: '#465646', fontSize: 14 },
-  hint: { color: '#8A9585', fontSize: 12, lineHeight: 18 },
-  footer: { color: '#9AA394', fontSize: 11, lineHeight: 16, marginTop: 2 }
+  page:{flex:1,backgroundColor:'#F4F7F0'}, content:{padding:17,paddingBottom:30,gap:15},
+  hero:{backgroundColor:'#29462E',borderRadius:24,padding:19,gap:5,overflow:'hidden'},
+  heroTop:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginBottom:15},
+  brand:{flexDirection:'row',alignItems:'center',gap:7},brandText:{color:'#DCEBD5',fontSize:10,fontWeight:'900',letterSpacing:1.5},
+  settingsButton:{width:36,height:36,borderRadius:18,backgroundColor:'#3B5D40',alignItems:'center',justifyContent:'center'},
+  greeting:{color:'#D0DDCB',fontSize:15},name:{color:'#FFFFFF',fontSize:30,fontWeight:'900',letterSpacing:-.5},date:{color:'#B9CDB4',fontSize:12,marginTop:3,textTransform:'capitalize'},
+  heroStats:{flexDirection:'row',alignItems:'center',gap:22,marginTop:19,paddingTop:14,borderTopWidth:1,borderTopColor:'#527052'},
+  statNumber:{color:'#FFFFFF',fontSize:21,fontWeight:'800'},statLabel:{color:'#C4D5BE',fontSize:10,marginTop:1},statDivider:{height:31,width:1,backgroundColor:'#527052'},
+  sectionHeader:{flexDirection:'row',justifyContent:'space-between',alignItems:'center',marginTop:3},sectionTitle:{color:'#263A28',fontSize:17,fontWeight:'800'},link:{color:'#477A45',fontSize:12,fontWeight:'800'},
+  panel:{backgroundColor:'#FFFFFF',borderRadius:18,padding:15,borderWidth:1,borderColor:'#E4EBE0',gap:12},
+  taskRow:{flexDirection:'row',alignItems:'center',gap:11,borderBottomWidth:1,borderBottomColor:'#EFF2EC',paddingBottom:10},taskDot:{width:9,height:9,borderRadius:5,backgroundColor:'#77A16D'},taskTitle:{color:'#344A32',fontSize:13,fontWeight:'700'},flex:{flex:1},
+  emptyState:{alignItems:'center',gap:7,paddingVertical:9},emptyTitle:{color:'#354B32',fontSize:14,fontWeight:'800'},muted:{color:'#879282',fontSize:11,lineHeight:17,textAlign:'left'},
+  grid:{flexDirection:'row',flexWrap:'wrap',gap:10},tile:{width:'48%',flexGrow:1,backgroundColor:'#FFFFFF',borderRadius:17,padding:14,borderWidth:1,borderColor:'#E4EBE0',minHeight:126,gap:5},
+  pressed:{opacity:.78,transform:[{scale:.985}]},tileIcon:{width:39,height:39,borderRadius:13,backgroundColor:'#EAF1E5',alignItems:'center',justifyContent:'center',marginBottom:3},
+  tileTitle:{color:'#30472F',fontSize:14,fontWeight:'800'},tileSub:{color:'#899486',fontSize:10,lineHeight:15},tileArrow:{position:'absolute',right:13,top:15},
+  weatherCard:{backgroundColor:'#E7EFE2',borderRadius:17,padding:14,flexDirection:'row',alignItems:'center',gap:12},weatherIcon:{width:43,height:43,borderRadius:14,backgroundColor:'#FFFFFF',alignItems:'center',justifyContent:'center'},weatherTitle:{color:'#354B32',fontWeight:'800',fontSize:13},
+  footer:{color:'#9AA394',fontSize:10,lineHeight:15,textAlign:'center',paddingHorizontal:10}
 });
