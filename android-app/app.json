@@ -14,11 +14,17 @@
     "android": {
       "package": "ru.myogorod.app",
       "adaptiveIcon": {
-        "backgroundColor": "#F1F5E9"
+        "backgroundColor": "#F1F5E9",
+        "foregroundImage": "./assets/icon.png"
       }
     },
     "experiments": {
       "typedRoutes": true
+    },
+    "icon": "./assets/icon.png",
+    "splash": {
+      "backgroundColor": "#F4F7F0",
+      "resizeMode": "contain"
     }
   }
 }
