@@ -101,7 +101,7 @@ export default function HomeScreen() {
       </View>
 
       <Pressable onPress={() => router.push('/weather')} style={styles.weatherCard}>
-        <View style={styles.weatherIcon}><Ionicons name="cloud-sun-outline" size={25} color="#477A45"/></View>
+        <View style={styles.weatherIcon}><Ionicons name="cloud-outline" size={25} color="#477A45"/></View>
         <View style={styles.flex}><Text style={styles.weatherTitle}>Погода для вашего участка</Text><Text style={styles.muted}>Открыть прогноз и условия для работ</Text></View>
         <Ionicons name="chevron-forward" size={19} color="#789074"/>
       </Pressable>
