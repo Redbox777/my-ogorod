@@ -1,9 +1,9 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
-import { useFocusEffect } from 'expo-router';
+import { useFocusEffect, router } from 'expo-router';
 import { listPlantings, listCompletedGardenTasks, setGardenTaskCompleted, getGardenRemindersEnabled, setGardenRemindersEnabled } from '../../src/garden/repository';
 import { buildPlantingEvents, formatGardenDate, sortGardenEvents, type GardenEvent } from '../../src/garden/calendarEngine';
-import { getGardenReminderPermission, requestGardenReminderPermission, sendTestGardenNotification, syncGardenReminders } from '../../src/garden/notificationService';
+import { getGardenReminderPermission, requestGardenReminderPermission, sendTestGardenNotification, refreshGardenRemindersFromDatabase } from '../../src/garden/notificationService';
 import type { Planting } from '../../src/garden/types';
 
 function todayLocal() {
@@ -85,7 +85,7 @@ export default function CalendarScreen() {
   useEffect(() => {
     if (loading) return;
     let active = true;
-    syncGardenReminders(events, completedSet, remindersEnabled)
+    refreshGardenRemindersFromDatabase()
       .then(count => { if (active) setScheduledCount(count); })
       .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Не удалось обновить напоминания.'); });
     return () => { active = false; };
@@ -138,6 +138,7 @@ export default function CalendarScreen() {
 
   return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
     <Text style={styles.title}>Календарь работ</Text>
+    <Pressable onPress={() => router.push('/planner')} style={styles.moreButton}><Text style={styles.moreText}>Открыть планировщик задач →</Text></Pressable>
     <Text style={styles.subtitle}>Сроки рассчитываются отдельно для каждой сохранённой посадки — с учётом её даты, культуры и грядки.</Text>
     {error ? <Text style={styles.error}>{error}</Text> : null}
     {loading ? <Text style={styles.helper}>Загружаем посадки…</Text> : null}
