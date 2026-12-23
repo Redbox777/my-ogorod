@@ -27,7 +27,7 @@ export default function HomeScreen() {
       try {
         const db = await getDatabase();
         const [nameRow, beds, plantings, notes] = await Promise.all([
-          db.getFirstAsync<{setting_value:string}>(\"SELECT setting_value FROM app_settings WHERE setting_key='display_name'\"),
+          db.getFirstAsync<{setting_value:string}>("SELECT setting_value FROM app_settings WHERE setting_key='display_name'"),
           db.getFirstAsync<{count:number}>('SELECT COUNT(*) AS count FROM beds'),
           db.getAllAsync<Planting>(`SELECT p.*, b.name AS bed_name, c.name AS crop_name,
             cc.name AS catalog_name, cc.repeat_sowing_days AS catalog_repeat_sowing_days,

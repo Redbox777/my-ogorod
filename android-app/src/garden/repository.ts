@@ -65,7 +65,7 @@ export async function setGardenTaskCompleted(event:{id:string;plantingId:number;
   else await db.runAsync('DELETE FROM garden_task_completions WHERE event_id=?',event.id);
 }
 export async function getGardenRemindersEnabled():Promise<boolean> {
-  const db=await getDatabase(); const row=await db.getFirstAsync<{setting_value:string}>(\"SELECT setting_value FROM app_settings WHERE setting_key='garden_reminders_enabled'\"); return row?.setting_value==='true';
+  const db=await getDatabase(); const row=await db.getFirstAsync<{setting_value:string}>("SELECT setting_value FROM app_settings WHERE setting_key='garden_reminders_enabled'"); return row?.setting_value==='true';
 }
 export async function setGardenRemindersEnabled(enabled:boolean) {
   const db=await getDatabase(); await db.runAsync(`INSERT INTO app_settings (setting_key,setting_value) VALUES ('garden_reminders_enabled',?)
@@ -76,7 +76,7 @@ export async function listGardenNotes():Promise<GardenNote[]> { const db=await g
 export async function saveGardenNote(title:string,body:string,id?:number) {
   const cleanTitle=title.trim(); if(!cleanTitle) throw new Error('Добавьте заголовок заметки.');
   const db=await getDatabase();
-  if(id) await db.runAsync(\"UPDATE garden_notes SET title=?,body=?,updated_at=datetime('now') WHERE id=?\",cleanTitle,body.trim(),id);
+  if(id) await db.runAsync("UPDATE garden_notes SET title=?,body=?,updated_at=datetime('now') WHERE id=?",cleanTitle,body.trim(),id);
   else await db.runAsync('INSERT INTO garden_notes (title,body) VALUES (?,?)',cleanTitle,body.trim());
 }
 export async function removeGardenNote(id:number) { const db=await getDatabase(); await db.runAsync('DELETE FROM garden_notes WHERE id=?',id); }
