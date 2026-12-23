@@ -62,7 +62,7 @@ export async function syncGardenReminders(
   if (!enabled || !(await getGardenReminderPermission())) return 0;
 
   const now = new Date();
-  const selectedEventIds = new Set(plannerTasks.filter(task => task.event_id && task.status !== 'completed').map(task => task.event_id as string));
+  const selectedEventIds = new Set(plannerTasks.filter(task => task.event_id).map(task => task.event_id as string));
   const candidates = events
     .filter(event => !completedEventIds.has(event.id) && !selectedEventIds.has(event.id))
     .map(event => {
