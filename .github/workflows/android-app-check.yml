@@ -3,7 +3,7 @@ name: Android app checks and standalone APK
 on:
   workflow_dispatch:
   push:
-    branches: [android-v1]
+    branches: [android-v1, android-v0.4]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
@@ -63,6 +63,14 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm install
+
+      - name: Use the CI-provided JDK without Foojay auto-provisioning
+        run: |
+          SETTINGS="node_modules/@react-native/gradle-plugin/settings.gradle.kts"
+          if [ -f "$SETTINGS" ]; then
+            sed -i '/foojay-resolver-convention/d' "$SETTINGS"
+            echo "Disabled optional Foojay JDK resolver; CI already provides Java 17."
+          fi
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
