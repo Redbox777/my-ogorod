@@ -1,7 +1,7 @@
 import * as Notifications from 'expo-notifications';
 import { Platform } from 'react-native';
 import { buildPlantingEvents, sortGardenEvents, type GardenEvent } from './calendarEngine';
-import { getGardenRemindersEnabled, listCompletedGardenTasks, listPlantings } from './repository';
+import { getGardenRemindersEnabled, listCompletedGardenTasks, listGardenPlannerTasks, listPlantings, type GardenPlannerTask } from './repository';
 
 const APP_MARKER = 'my-ogorod';
 const ANDROID_CHANNEL_ID = 'garden-work';
@@ -55,14 +55,16 @@ async function cancelGardenNotifications() {
 export async function syncGardenReminders(
   events: GardenEvent[],
   completedEventIds: ReadonlySet<string>,
-  enabled: boolean
+  enabled: boolean,
+  plannerTasks: readonly GardenPlannerTask[] = []
 ): Promise<number> {
   await cancelGardenNotifications();
   if (!enabled || !(await getGardenReminderPermission())) return 0;
 
   const now = new Date();
+  const selectedEventIds = new Set(plannerTasks.filter(task => task.event_id && task.status !== 'completed').map(task => task.event_id as string));
   const candidates = events
-    .filter(event => !completedEventIds.has(event.id))
+    .filter(event => !completedEventIds.has(event.id) && !selectedEventIds.has(event.id))
     .map(event => {
       const [year, month, day] = event.date.split('-').map(Number);
       const triggerDate = new Date(year, month - 1, day, 9, 0, 0, 0);
@@ -79,6 +81,31 @@ export async function syncGardenReminders(
         title: event.title,
         body: `${event.cropName} · ${event.bedName}. ${event.details}`,
         data: { app: APP_MARKER, eventId: event.id, plantingId: event.plantingId },
+        ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {})
+      },
+      trigger: {
+        type: Notifications.SchedulableTriggerInputTypes.DATE,
+        date: triggerDate,
+        ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {})
+      }
+    });
+    scheduledCount += 1;
+  }
+  const taskCandidates = plannerTasks.filter(task => task.status === 'planned' || task.status === 'postponed').map(task => {
+    const [year, month, day] = task.task_date.split('-').map(Number);
+    const atNine = new Date(year, month - 1, day, 9, 0, 0, 0);
+    // If a task is added to today's plan after 09:00, notify once shortly afterwards.
+    const triggerDate = atNine.getTime() > now.getTime() ? atNine
+      : (task.task_date === localToday() ? new Date(now.getTime() + 60_000) : atNine);
+    return { task, triggerDate };
+  }).filter(item => item.triggerDate.getTime() > now.getTime())
+    .sort((a,b)=>a.triggerDate.getTime()-b.triggerDate.getTime()).slice(0,50);
+  for (const { task, triggerDate } of taskCandidates) {
+    await Notifications.scheduleNotificationAsync({
+      content: {
+        title: task.title,
+        body: [task.crop_name, task.bed_name, task.description].filter(Boolean).join(' · '),
+        data: { app: APP_MARKER, taskId: task.id, source: 'planner' },
         ...(Platform.OS === 'android' ? { channelId: ANDROID_CHANNEL_ID } : {})
       },
       trigger: {
@@ -130,5 +157,6 @@ export async function refreshGardenRemindersFromDatabase(): Promise<number> {
       repeat_sowing_days: planting.catalog_repeat_sowing_days
     } : null
   ))).filter(event => event.date >= localToday());
-  return syncGardenReminders(events, new Set(completed), enabled);
+  const plannerTasks = await listGardenPlannerTasks();
+  return syncGardenReminders(events, new Set(completed), enabled, plannerTasks);
 }
