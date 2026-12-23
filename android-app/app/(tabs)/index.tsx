@@ -84,7 +84,7 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>План на сегодня</Text><Pressable onPress={() => router.push('/(tabs)/calendar')}><Text style={styles.link}>В календарь</Text></Pressable></View>
+      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>План на сегодня</Text><Pressable onPress={() => router.push('/planner')}><Text style={styles.link}>Планировщик</Text></Pressable></View>
       <View style={styles.panel}>
         {loading ? <Text style={styles.muted}>Загружаем ваш план…</Text> : data.today.length ? data.today.map((item, index) => (
           <View key={index} style={styles.taskRow}><View style={styles.taskDot}/><View style={styles.flex}><Text style={styles.taskTitle}>{item.title}</Text><Text style={styles.muted}>{item.crop}</Text></View></View>
