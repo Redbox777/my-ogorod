@@ -84,7 +84,7 @@ export default function HomeScreen() {
       <View style={styles.panel}>
         {loading ? <Text style={styles.muted}>Загружаем ваш план…</Text> : data.today.length ? data.today.map((item, index) => (
           <View key={index} style={styles.taskRow}><View style={styles.taskDot}/><View style={styles.flex}><Text style={[styles.taskTitle, item.completed && styles.taskDone]}>{item.title}</Text><Text style={styles.muted}>{item.completed ? 'Выполнено · ' : ''}{item.crop}</Text></View></View>
-        )) : <View style={styles.emptyState}><Ionicons name="sunny-outline" size={25} color="#73916B"/><Text style={styles.emptyTitle}>Пока нет дел на сегодня</Text><Text style={styles.muted}>Добавьте посадки — календарь рассчитает ориентировочные работы.</Text><Pressable onPress={() => router.push('/(tabs)/beds')}><Text style={styles.link}>Добавить первую посадку</Text></Pressable></View>}
+        )) : <View style={styles.emptyState}><Ionicons name="sunny-outline" size={25} color="#73916B"/><Text style={styles.emptyTitle}>Пока нет выбранных задач</Text><Text style={styles.muted}>Откройте планировщик, выберите рекомендации календаря или добавьте своё дело.</Text><Pressable onPress={() => router.push('/planner')}><Text style={styles.link}>Открыть планировщик</Text></Pressable></View>}
       </View>
 
       <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Ваш огород</Text><Text style={styles.muted}>Быстрый доступ</Text></View>
