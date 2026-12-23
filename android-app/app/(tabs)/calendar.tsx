@@ -149,7 +149,7 @@ export default function CalendarScreen() {
           <Text style={styles.reminderTitle}>Напоминания на телефоне</Text>
           <Text style={styles.body}>{remindersEnabled
             ? `Включены · запланировано напоминаний: ${scheduledCount}`
-            : 'Выключены. При включении события будут приходить в 09:00 в день работы.'}</Text>
+            : 'Выключены. Напоминания будут приходить по задачам, которые вы выбрали в планировщике.'}</Text>
         </View>
         <Pressable onPress={toggleReminders} style={[styles.toggle, remindersEnabled && styles.toggleOn]}>
           <Text style={[styles.toggleText, remindersEnabled && styles.toggleTextOn]}>{remindersEnabled ? 'Вкл.' : 'Выкл.'}</Text>
