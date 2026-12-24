@@ -7,6 +7,8 @@ import { refreshGardenRemindersFromDatabase } from '../src/garden/notificationSe
 import { listPlantings } from '../src/garden/repository';
 import type { Planting } from '../src/garden/types';
 
+const PLANNER_RECOMMENDATION_DAYS = 180;
+
 function localIso(date = new Date()) {
   return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
 }
@@ -37,7 +39,7 @@ export default function PlannerScreen() {
     const [saved,plantings,completed]=await Promise.all([listGardenPlannerTasks(),listPlantings(),listCompletedGardenTasks()]);
     const completedSet=new Set(completed);
     const events=sortGardenEvents(plantings.flatMap(p=>buildPlantingEvents(p,cropFor(p))))
-      .filter(event=>event.date>=today && event.date<=plusDays(today,60) && !completedSet.has(event.id));
+      .filter(event=>event.date>=today && event.date<=plusDays(today,PLANNER_RECOMMENDATION_DAYS) && !completedSet.has(event.id));
     setTasks(saved);
     setRecommendations(events);
   },[today]);
@@ -50,7 +52,7 @@ export default function PlannerScreen() {
       setTasks(saved);
       const completedSet=new Set(completed);
       setRecommendations(sortGardenEvents(plantings.flatMap(p=>buildPlantingEvents(p,cropFor(p))))
-        .filter(event=>event.date>=today && event.date<=plusDays(today,60) && !completedSet.has(event.id)));
+        .filter(event=>event.date>=today && event.date<=plusDays(today,PLANNER_RECOMMENDATION_DAYS) && !completedSet.has(event.id)));
       setError('');
     }).catch(e=>{if(active)setError(e instanceof Error?e.message:'Не удалось загрузить планировщик.');})
       .finally(()=>{if(active)setLoading(false);});
@@ -143,7 +145,7 @@ export default function PlannerScreen() {
 
     <Text style={styles.section}>Рекомендации календаря</Text>
     <Text style={styles.muted}>Выберите подходящие работы — они попадут в сегодняшний план. Даты в рекомендациях ориентировочные.</Text>
-    {available.length===0 ? <View style={styles.card}><Text style={styles.muted}>Новых рекомендаций на ближайшие 60 дней нет.</Text></View> : available.slice(0,40).map(event=><View key={event.id} style={styles.suggestion}>
+    {available.length===0 ? <View style={styles.card}><Text style={styles.muted}>Новых рекомендаций на ближайшие 180 дней нет.</Text></View> : available.map(event=><View key={event.id} style={styles.suggestion}>
       <View style={styles.row}><View style={styles.flex}>
         <Text style={styles.cardTitle}>{event.title}</Text>
         <Text style={styles.meta}>{event.cropName} · {event.bedName}</Text>
