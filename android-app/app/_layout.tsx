@@ -3,8 +3,11 @@ import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
 import { configureGardenNotifications } from '../src/garden/notificationService';
 import { recordDiagnostic } from '../src/garden/repository';
+import { ThemeProvider, useAppTheme } from '../src/garden/theme';
 
-export default function RootLayout() {
+function AppNavigator() {
+  const { colors, isDark } = useAppTheme();
+
   useEffect(() => {
     try {
       configureGardenNotifications();
@@ -15,12 +18,15 @@ export default function RootLayout() {
 
   return (
     <>
-      <StatusBar style="dark" />
+      <StatusBar style={isDark ? 'light' : 'dark'} />
       <Stack
         screenOptions={{
           headerShown: false,
           animation: 'slide_from_right',
-          contentStyle: { backgroundColor: '#F4F7F0' }
+          contentStyle: { backgroundColor: colors.background },
+          headerStyle: { backgroundColor: colors.surface },
+          headerTintColor: colors.text,
+          headerTitleStyle: { color: colors.text }
         }}
       >
         <Stack.Screen name="(tabs)" />
@@ -31,4 +37,8 @@ export default function RootLayout() {
       </Stack>
     </>
   );
+}
+
+export default function RootLayout() {
+  return <ThemeProvider><AppNavigator /></ThemeProvider>;
 }
