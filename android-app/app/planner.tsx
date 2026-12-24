@@ -1,7 +1,7 @@
 import { useCallback, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { useFocusEffect } from 'expo-router';
-import { addRecommendationToPlanner, addManualPlannerTask, listCompletedGardenTasks, listGardenPlannerTasks, removeGardenPlannerTask, updateGardenPlannerTaskStatus, type GardenPlannerTask } from '../src/garden/repository';
+import { addRecommendationToPlanner, addManualPlannerTask, listCompletedGardenTasks, listGardenPlannerTasks, removeGardenPlannerTask, updateGardenPlannerTaskStatus, recordDiagnostic, type GardenPlannerTask } from '../src/garden/repository';
 import { buildPlantingEvents, formatGardenDate, sortGardenEvents, type GardenEvent } from '../src/garden/calendarEngine';
 import { refreshGardenRemindersFromDatabase } from '../src/garden/notificationService';
 import { listPlantings } from '../src/garden/repository';
@@ -54,7 +54,7 @@ export default function PlannerScreen() {
       setRecommendations(sortGardenEvents(plantings.flatMap(p=>buildPlantingEvents(p,cropFor(p))))
         .filter(event=>event.date>=today && event.date<=plusDays(today,PLANNER_RECOMMENDATION_DAYS) && !completedSet.has(event.id)));
       setError('');
-    }).catch(e=>{if(active)setError(e instanceof Error?e.message:'Не удалось загрузить планировщик.');})
+    }).catch(e=>{void recordDiagnostic('planner.load',e);if(active)setError(e instanceof Error?e.message:'Не удалось загрузить планировщик.');})
       .finally(()=>{if(active)setLoading(false);});
     return()=>{active=false;};
   },[today]));
