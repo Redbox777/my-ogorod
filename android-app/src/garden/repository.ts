@@ -15,8 +15,14 @@ export async function listBeds(): Promise<Bed[]> { const db=await getDatabase();
 export async function saveBed(input: BedInput, id?: number) {
   const name=clean(input.name); if(!name) throw new Error('Введите название грядки.');
   const db=await getDatabase();
-  if(id) await db.runAsync('UPDATE beds SET name=?, description=? WHERE id=?',name,clean(input.description)||null,id);
-  else await db.runAsync('INSERT INTO beds (name,description) VALUES (?,?)',name,clean(input.description)||null);
+  if(id) {
+    await db.withTransactionAsync(async()=>{
+      await db.runAsync('UPDATE beds SET name=?, description=? WHERE id=?',name,clean(input.description)||null,id);
+      await db.runAsync(`UPDATE garden_planner_tasks SET bed_name=? WHERE source='recommendation' AND planting_id IN (SELECT id FROM plantings WHERE bed_id=?)`,name,id);
+    });
+  } else {
+    await db.runAsync('INSERT INTO beds (name,description) VALUES (?,?)',name,clean(input.description)||null);
+  }
 }
 export async function removeBed(id:number) { const db=await getDatabase(); await db.withTransactionAsync(async()=>{ await db.runAsync('DELETE FROM garden_planner_tasks WHERE source=\'recommendation\' AND planting_id IN (SELECT id FROM plantings WHERE bed_id=?)',id); await db.runAsync('DELETE FROM beds WHERE id=?',id); }); }
 export async function listPlantings(): Promise<Planting[]> {
@@ -41,10 +47,25 @@ export async function savePlanting(input:PlantingInput,id?:number) {
   const crop=await db.getFirstAsync<{id:number}>('SELECT id FROM crops WHERE normalized_name=?',normalized);
   if(!crop) throw new Error('Не удалось сохранить культуру.');
   const variety=clean(input.variety)||null, quantity=clean(input.quantity)||null, notes=clean(input.notes)||null;
-  if(id) await db.runAsync(`UPDATE plantings SET bed_id=?,crop_id=?,crop_catalog_id=?,variety=?,planted_on=?,planting_method=?,quantity=?,notes=?,updated_at=datetime('now') WHERE id=?`,
-    input.bedId,crop.id,catalogId,variety,input.plantedOn,input.plantingMethod??'sowing',quantity,notes,id);
-  else await db.runAsync('INSERT INTO plantings (bed_id,crop_id,crop_catalog_id,variety,planted_on,planting_method,quantity,notes) VALUES (?,?,?,?,?,?,?,?)',
-    input.bedId,crop.id,catalogId,variety,input.plantedOn,input.plantingMethod??'sowing',quantity,notes);
+  if(id) {
+    await db.withTransactionAsync(async()=>{
+      const previous=await db.getFirstAsync<{bed_id:number;crop_id:number;crop_catalog_id:number|null;planted_on:string;planting_method:string}>(
+        'SELECT bed_id,crop_id,crop_catalog_id,planted_on,planting_method FROM plantings WHERE id=?',id);
+      if(!previous) throw new Error('Посадка уже не существует. Обновите список и попробуйте ещё раз.');
+      const eventInputsChanged=previous.bed_id!==input.bedId || previous.crop_id!==crop.id ||
+        previous.crop_catalog_id!==catalogId || previous.planted_on!==input.plantedOn ||
+        previous.planting_method!==(input.plantingMethod??'sowing');
+      if(eventInputsChanged) {
+        await db.runAsync("DELETE FROM garden_planner_tasks WHERE source='recommendation' AND planting_id=?",id);
+        await db.runAsync('DELETE FROM garden_task_completions WHERE planting_id=?',id);
+      }
+      await db.runAsync(`UPDATE plantings SET bed_id=?,crop_id=?,crop_catalog_id=?,variety=?,planted_on=?,planting_method=?,quantity=?,notes=?,updated_at=datetime('now') WHERE id=?`,
+        input.bedId,crop.id,catalogId,variety,input.plantedOn,input.plantingMethod??'sowing',quantity,notes,id);
+    });
+  } else {
+    await db.runAsync('INSERT INTO plantings (bed_id,crop_id,crop_catalog_id,variety,planted_on,planting_method,quantity,notes) VALUES (?,?,?,?,?,?,?,?)',
+      input.bedId,crop.id,catalogId,variety,input.plantedOn,input.plantingMethod??'sowing',quantity,notes);
+  }
 }
 export async function removePlanting(id:number) { const db=await getDatabase(); await db.withTransactionAsync(async()=>{ await db.runAsync('DELETE FROM garden_planner_tasks WHERE source=\'recommendation\' AND planting_id=?',id); await db.runAsync('DELETE FROM plantings WHERE id=?',id); }); }
 export async function listCropCatalog():Promise<CropCatalogItem[]> {
