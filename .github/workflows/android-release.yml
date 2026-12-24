@@ -55,30 +55,66 @@ jobs:
           # setup-android@v3 defaults to the obsolete `tools` package, which sdkmanager no longer provides.
           packages: platform-tools
       - name: Install SDK packages declared by the generated Android project
+        working-directory: android-app/android
         run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const gradle = fs.readFileSync('android/build.gradle', 'utf8');
-          const compileLine = gradle.match(/compileSdkVersion\s*=([^\n]+)/)?.[1] ?? '';
-          const compileSdk = compileLine.match(/(\d+)/)?.[1];
-          const buildToolsLine = gradle.match(/buildToolsVersion\s*=([^\n]+)/)?.[1] ?? '';
-          const buildTools = [...buildToolsLine.matchAll(/["']([^"']+)["']/g)].at(-1)?.[1];
-          const ndkLine = gradle.match(/ndkVersion\s*=([^\n]+)/)?.[1] ?? '';
-          const ndkVersion = [...ndkLine.matchAll(/["']([^"']+)["']/g)].at(-1)?.[1];
-          if (!compileSdk || !buildTools) {
-            throw new Error('Could not read compileSdkVersion/buildToolsVersion from generated android/build.gradle');
+          set -o pipefail
+          cat > /tmp/print-android-sdk.init.gradle <<'GRADLE'
+          gradle.projectsEvaluated {
+            def root = gradle.rootProject
+            ['compileSdkVersion', 'buildToolsVersion', 'ndkVersion'].each { key ->
+              def value = root.ext.has(key) ? root.ext.get(key) : 'MISSING'
+              println("ANDROID_SDK_CONFIG ${key}=${value}")
+            }
           }
-          const packages = [
-            `platforms;android-${compileSdk}`,
-            `build-tools;${buildTools}`,
-            'platform-tools'
-          ];
-          if (ndkVersion) packages.push(`ndk;${ndkVersion}`);
-          fs.writeFileSync('/tmp/my-ogorod-android-sdk-packages', packages.join('\n'));
-          console.log('Android SDK packages required by generated project:', packages.join(', '));
-          NODE
+          GRADLE
+
+          ./gradlew --no-daemon -I /tmp/print-android-sdk.init.gradle help | tee /tmp/android-gradle-config.log
+
+          COMPILE_SDK="$(sed -n 's/^.*ANDROID_SDK_CONFIG compileSdkVersion=//p' /tmp/android-gradle-config.log | tail -1)"
+          BUILD_TOOLS="$(sed -n 's/^.*ANDROID_SDK_CONFIG buildToolsVersion=//p' /tmp/android-gradle-config.log | tail -1)"
+          NDK_VERSION="$(sed -n 's/^.*ANDROID_SDK_CONFIG ndkVersion=//p' /tmp/android-gradle-config.log | tail -1)"
+
+          if [ -z "$COMPILE_SDK" ] || [ "$COMPILE_SDK" = "MISSING" ] || [ -z "$BUILD_TOOLS" ] || [ "$BUILD_TOOLS" = "MISSING" ]; then
+            echo "Gradle did not expose required Android SDK versions."
+            exit 1
+          fi
+
+          # Android API 37 is published as android-37.0, not android-37.
+          # AGP still resolves compileSdk 37 through the legacy android-37 directory,
+          # so install the real package and add a local directory symlink for compatibility.
+          PLATFORM_VERSION="$COMPILE_SDK"
+          if [ "$COMPILE_SDK" -ge 37 ]; then
+            PLATFORM_VERSION="${COMPILE_SDK}.0"
+          fi
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "ANDROID_SDK_ROOT/ANDROID_HOME is not set."
+            exit 1
+          fi
+
+          PACKAGES="platforms;android-$PLATFORM_VERSION
+          build-tools;$BUILD_TOOLS
+          platform-tools"
+          if [ -n "$NDK_VERSION" ] && [ "$NDK_VERSION" != "MISSING" ]; then
+            PACKAGES="$PACKAGES
+          ndk;$NDK_VERSION"
+          fi
+
           yes | sdkmanager --licenses
-          xargs -r sdkmanager < /tmp/my-ogorod-android-sdk-packages
+          printf '%s\\n' "$PACKAGES" | while IFS= read -r package; do
+            [ -z "$package" ] || sdkmanager "$package"
+          done
+
+          if [ "$PLATFORM_VERSION" != "$COMPILE_SDK" ]; then
+            PLATFORM_DIR="$SDK_ROOT/platforms"
+            if [ ! -d "$PLATFORM_DIR/android-$PLATFORM_VERSION" ]; then
+              echo "Expected Android platform directory is missing: android-$PLATFORM_VERSION"
+              exit 1
+            fi
+            ln -sfn "android-$PLATFORM_VERSION" "$PLATFORM_DIR/android-$COMPILE_SDK"
+            ls -ld "$PLATFORM_DIR/android-$COMPILE_SDK"
+          fi
       - name: Build release APK
         working-directory: android-app/android
         run: |
