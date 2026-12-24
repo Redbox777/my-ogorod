@@ -6,6 +6,7 @@ import * as IntentLauncher from 'expo-intent-launcher';
 import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { Stack } from 'expo-router';
+import { useAppTheme, type ThemeMode } from '../src/garden/theme';
 import { createGardenBackup, readAppSetting, restoreGardenBackup, saveAppSetting, recordDiagnostic } from '../src/garden/repository';
 import { refreshGardenRemindersFromDatabase } from '../src/garden/notificationService';
 
@@ -39,6 +40,7 @@ function isTrustedReleaseAsset(value: unknown, expectedName: 'latest.json' | 'ap
 }
 
 export default function SettingsScreen() {
+  const { mode, setMode, isDark, colors } = useAppTheme();
   const [name,setName]=useState('Лина');
   const [saving,setSaving]=useState(false);
   const [busy,setBusy]=useState(false);
@@ -153,17 +155,24 @@ export default function SettingsScreen() {
   const exportBackup=async()=>{try{setBusy(true);const backup=await createGardenBackup();const file=new File(Paths.cache,'my-ogorod-backup-'+new Date().toISOString().slice(0,10)+'.json');if(file.exists)file.delete();file.create();await file.write(JSON.stringify(backup,null,2));if(await Sharing.isAvailableAsync())await Sharing.shareAsync(file.uri,{mimeType:'application/json',dialogTitle:'Сохранить резервную копию'});else Alert.alert('Копия создана',file.uri);}catch(e){await recordDiagnostic('backup.export',e);Alert.alert('Ошибка экспорта',e instanceof Error?e.message:'Не удалось создать копию.');}finally{setBusy(false);}};
   const importBackup=async()=>{try{setBusy(true);const picked=await File.pickFileAsync({mimeTypes:['application/json']});if(picked.canceled)return;const parsed=JSON.parse(await picked.result.text());Alert.alert('Восстановить резервную копию?','Текущие данные на устройстве будут заменены данными из выбранного файла.',[{text:'Отмена',style:'cancel'},{text:'Восстановить',style:'destructive',onPress:async()=>{try{await restoreGardenBackup(parsed);await refreshGardenRemindersFromDatabase();const restoredName=await readAppSetting('display_name','Лина');setName(restoredName);Alert.alert('Готово','Резервная копия восстановлена.');}catch(e){await recordDiagnostic('backup.restore',e);Alert.alert('Не удалось восстановить',e instanceof Error?e.message:'Файл повреждён.');}}}]);}catch(e){await recordDiagnostic('backup.import',e);Alert.alert('Ошибка импорта',e instanceof Error?e.message:'Не удалось прочитать файл.');}finally{setBusy(false);}};
 
-  return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-    <Stack.Screen options={{title:'Настройки',headerShown:true,headerTintColor:'#314A31',headerStyle:{backgroundColor:'#F4F7F0'}}}/>
-    <Text style={styles.title}>Настройки</Text>
-    <Text style={styles.subtitle}>Приложение работает без аккаунта. Ваши записи хранятся локально на телефоне.</Text>
-    <View style={styles.card}><Text style={styles.cardTitle}>Профиль</Text><Text style={styles.label}>Как к вам обращаться на главном экране?</Text><TextInput value={name} onChangeText={setName} placeholder="Например, Лина" style={styles.input} placeholderTextColor="#91A08C"/><Pressable disabled={saving} onPress={()=>void saveName()} style={styles.primary}><Text style={styles.primaryText}>{saving?'Сохраняем…':'Сохранить имя'}</Text></Pressable></View>
-    <View style={styles.card}><Text style={styles.cardTitle}>Резервная копия</Text><Text style={styles.body}>Экспорт включает грядки, культуры, посадки, отметки календаря, заметки и настройки. Файл можно сохранить отдельно и перенести на другой телефон.</Text><Pressable disabled={busy} onPress={()=>void exportBackup()} style={styles.primary}><Text style={styles.primaryText}>{busy?'Подождите…':'↓ Создать и сохранить копию'}</Text></Pressable><Pressable disabled={busy} onPress={()=>void importBackup()} style={styles.secondary}><Text style={styles.secondaryText}>↑ Восстановить из файла</Text></Pressable><Text style={styles.warning}>При восстановлении текущие данные будут заменены. Перед этим рекомендуется создать свежую копию.</Text></View>
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>О программе</Text>
+  return <ScrollView style={[styles.page,{backgroundColor:colors.background}]} contentContainerStyle={styles.content}>
+    <Stack.Screen options={{title:'Настройки',headerShown:true,headerTintColor:colors.text,headerStyle:{backgroundColor:colors.surface},headerTitleStyle:{color:colors.text}}}/>
+    <Text style={[styles.title,{color:colors.text}]}>Настройки</Text>
+    <Text style={[styles.subtitle,{color:colors.textSecondary}]}>Приложение работает без аккаунта. Ваши записи хранятся локально на телефоне.</Text>
+    <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.cardTitle,{color:colors.text}]}>Профиль</Text><Text style={[styles.label,{color:colors.textSecondary}]}>Как к вам обращаться на главном экране?</Text><TextInput value={name} onChangeText={setName} placeholder="Например, Лина" style={[styles.input,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]} placeholderTextColor="#91A08C"/><Pressable disabled={saving} onPress={()=>void saveName()} style={[styles.primary,{backgroundColor:colors.primary}]}><Text style={[styles.primaryText,{color:colors.primaryText}]}>{saving?'Сохраняем…':'Сохранить имя'}</Text></Pressable></View>
+    <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.cardTitle,{color:colors.text}]}>Оформление</Text>
+      <Text style={[styles.body,{color:colors.textSecondary}]}>Выберите светлую или тёмную тему либо следуйте настройке устройства.</Text>
+      <View style={{flexDirection:'row',gap:7}}>
+        {([{value:'system',label:'Как в системе'},{value:'light',label:'Светлая'},{value:'dark',label:'Тёмная'}] as {value:ThemeMode;label:string}[]).map(option=><Pressable key={option.value} onPress={()=>setMode(option.value)} style={{flex:1,paddingVertical:11,paddingHorizontal:5,borderRadius:10,alignItems:'center',backgroundColor:mode===option.value?colors.primary:colors.surfaceAlt,borderWidth:1,borderColor:mode===option.value?colors.primary:colors.border}}><Text style={{fontSize:11,fontWeight:'800',color:mode===option.value?colors.primaryText:colors.text}}>{option.label}</Text></Pressable>)}
+      </View>
+      <Text style={[styles.body,{color:colors.muted}]}>Сейчас используется {isDark?'тёмное':'светлое'} оформление.</Text>
+    </View>
+    <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.cardTitle,{color:colors.text}]}>Резервная копия</Text><Text style={[styles.body,{color:colors.textSecondary}]}>Экспорт включает грядки, культуры, посадки, отметки календаря, заметки и настройки. Файл можно сохранить отдельно и перенести на другой телефон.</Text><Pressable disabled={busy} onPress={()=>void exportBackup()} style={styles.primary}><Text style={styles.primaryText}>{busy?'Подождите…':'↓ Создать и сохранить копию'}</Text></Pressable><Pressable disabled={busy} onPress={()=>void importBackup()} style={[styles.secondary,{backgroundColor:colors.surfaceAlt}]}><Text style={[styles.secondaryText,{color:colors.accent}]}>↑ Восстановить из файла</Text></Pressable><Text style={[styles.warning,{color:colors.warning}]}>При восстановлении текущие данные будут заменены. Перед этим рекомендуется создать свежую копию.</Text></View>
+    <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+      <Text style={[styles.cardTitle,{color:colors.text}]}>О программе</Text>
       <Text style={styles.body}>Мой огород · Android · версия {appVersion} (сборка {appVersionCode}).</Text>
       <Text style={styles.body}>Без регистрации · локальная база SQLite · локальные напоминания.</Text>
-      <Text style={styles.updateMessage}>{updateMessage}</Text>
+      <Text style={[styles.updateMessage,{color:colors.text}]}>{updateMessage}</Text>
       <Pressable disabled={checkingUpdate||downloadingUpdate} onPress={()=>void checkForUpdates()} style={styles.secondary}><Text style={styles.secondaryText}>{checkingUpdate?'Проверяем…':'Проверить обновления'}</Text></Pressable>
       {updateInfo ? <><Text style={styles.body}>Новая версия: {updateInfo.version}{updateInfo.releaseNotes?' — '+updateInfo.releaseNotes:''}</Text><Pressable disabled={downloadingUpdate||!!downloadedApkUri} onPress={()=>void downloadUpdate()} style={styles.primary}><Text style={styles.primaryText}>{downloadingUpdate?'Загрузка… '+downloadProgress+'%':downloadedApkUri?'APK загружен':'↓ Загрузить обновление'}</Text></Pressable>{downloadingUpdate?<View style={styles.progressTrack}><View style={[styles.progressFill,{width:downloadProgress+'%'}]} /></View>:null}{downloadedApkUri?<Pressable onPress={()=>void installUpdate()} style={styles.primary}><Text style={styles.primaryText}>Установить</Text></Pressable>:null}</>:null}
       <Text style={styles.warning}>Установка откроет системное окно Android. Обновление не удаляет ваши записи. Если Android запросит разрешение на установку, включите его для «Моего огорода».</Text>
