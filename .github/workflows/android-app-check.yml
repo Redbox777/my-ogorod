@@ -117,30 +117,40 @@ jobs:
           # setup-android@v3 defaults to the obsolete `tools` package, which sdkmanager no longer provides.
           packages: platform-tools
       - name: Install SDK packages declared by the generated Android project
+        working-directory: android
         run: |
-          node <<'NODE'
-          const fs = require('node:fs');
-          const gradle = fs.readFileSync('android/build.gradle', 'utf8');
-          const compileLine = gradle.match(/compileSdkVersion\s*=([^\n]+)/)?.[1] ?? '';
-          const compileSdk = compileLine.match(/(\d+)/)?.[1];
-          const buildToolsLine = gradle.match(/buildToolsVersion\s*=([^\n]+)/)?.[1] ?? '';
-          const buildTools = [...buildToolsLine.matchAll(/["']([^"']+)["']/g)].at(-1)?.[1];
-          const ndkLine = gradle.match(/ndkVersion\s*=([^\n]+)/)?.[1] ?? '';
-          const ndkVersion = [...ndkLine.matchAll(/["']([^"']+)["']/g)].at(-1)?.[1];
-          if (!compileSdk || !buildTools) {
-            throw new Error('Could not read compileSdkVersion/buildToolsVersion from generated android/build.gradle');
+          cat > /tmp/print-android-sdk.init.gradle <<'GRADLE'
+          gradle.projectsEvaluated {
+            def root = gradle.rootProject
+            ['compileSdkVersion', 'buildToolsVersion', 'ndkVersion'].each { key ->
+              def value = root.ext.has(key) ? root.ext.get(key) : 'MISSING'
+              println("ANDROID_SDK_CONFIG ${key}=${value}")
+            }
           }
-          const packages = [
-            `platforms;android-${compileSdk}`,
-            `build-tools;${buildTools}`,
-            'platform-tools'
-          ];
-          if (ndkVersion) packages.push(`ndk;${ndkVersion}`);
-          fs.writeFileSync('/tmp/my-ogorod-android-sdk-packages', packages.join('\n'));
-          console.log('Android SDK packages required by generated project:', packages.join(', '));
-          NODE
-          yes | sdkmanager --licenses
-          xargs -r sdkmanager < /tmp/my-ogorod-android-sdk-packages
+          GRADLE
+
+          ./gradlew --no-daemon -I /tmp/print-android-sdk.init.gradle help | tee /tmp/android-gradle-config.log
+
+          COMPILE_SDK="$(sed -n 's/^.*ANDROID_SDK_CONFIG compileSdkVersion=//p' /tmp/android-gradle-config.log | tail -1)"
+          BUILD_TOOLS="$(sed -n 's/^.*ANDROID_SDK_CONFIG buildToolsVersion=//p' /tmp/android-gradle-config.log | tail -1)"
+          NDK_VERSION="$(sed -n 's/^.*ANDROID_SDK_CONFIG ndkVersion=//p' /tmp/android-gradle-config.log | tail -1)"
+
+          if [ -z "$COMPILE_SDK" ] || [ "$COMPILE_SDK" = "MISSING" ] || [ -z "$BUILD_TOOLS" ] || [ "$BUILD_TOOLS" = "MISSING" ]; then
+            echo "Gradle did not expose required Android SDK versions."
+            exit 1
+          fi
+
+          PACKAGES="platforms;android-$COMPILE_SDK
+          build-tools;$BUILD_TOOLS
+          platform-tools"
+          if [ -n "$NDK_VERSION" ] && [ "$NDK_VERSION" != "MISSING" ]; then
+            PACKAGES="$PACKAGES
+          ndk;$NDK_VERSION"
+          fi
+
+          printf '%s\\n' "$PACKAGES" | while IFS= read -r package; do
+            [ -z "$package" ] || sdkmanager "$package"
+          done
       - name: Build standalone release APK
         working-directory: android-app/android
         run: |
