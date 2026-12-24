@@ -10,7 +10,8 @@ import { createGardenBackup, readAppSetting, restoreGardenBackup, saveAppSetting
 import { refreshGardenRemindersFromDatabase } from '../src/garden/notificationService';
 
 type UpdateInfo = { version: string; versionCode: number; apkUrl: string; apkSizeBytes?: number; releaseNotes?: string };
-const UPDATE_INFO_URL = 'https://github.com/Redbox777/my-ogorod/releases/latest/download/latest.json';
+type GitHubRelease = { assets?: Array<{ name: string; browser_download_url: string }> };
+const LATEST_RELEASE_URL = 'https://api.github.com/repos/Redbox777/my-ogorod/releases/latest';
 const APK_FILE_NAME = 'my-ogorod-update.apk';
 
 export default function SettingsScreen() {
@@ -31,19 +32,30 @@ export default function SettingsScreen() {
   const checkForUpdates = async () => {
     try {
       setCheckingUpdate(true);
-      setUpdateMessage('Проверяем наличие обновлений…');
-      const response = await fetch(UPDATE_INFO_URL, { headers: { Accept: 'application/json' } });
-      if (!response.ok) {
-        if (response.status === 404) {
-          setUpdateInfo(null);
-          setUpdateMessage('Пока нет опубликованных обновлений. Попробуйте позже.');
-          return;
-        }
-        throw new Error('Сервер обновлений ответил: ' + response.status);
+      setUpdateMessage('Проверяем последний опубликованный релиз…');
+      const releaseResponse = await fetch(LATEST_RELEASE_URL, {
+        headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
+      });
+      if (releaseResponse.status === 404) {
+        setUpdateInfo(null);
+        setUpdateMessage('Пока нет опубликованных релизов. Попробуйте позже.');
+        return;
       }
-      const info = await response.json() as UpdateInfo;
-      if (!info || typeof info.version !== 'string' || !Number.isInteger(info.versionCode) || typeof info.apkUrl !== 'string' || !info.apkUrl.startsWith('https://github.com/Redbox777/my-ogorod/releases/')) {
-        throw new Error('Сервер вернул некорректные данные обновления.');
+      if (!releaseResponse.ok) throw new Error('GitHub не ответил: ' + releaseResponse.status);
+      const release = await releaseResponse.json() as GitHubRelease;
+      const manifestAsset = release.assets?.find(asset => asset.name === 'latest.json');
+      if (!manifestAsset?.browser_download_url) {
+        throw new Error('В последнем релизе отсутствует файл latest.json. Обновление пока недоступно.');
+      }
+      const manifestResponse = await fetch(manifestAsset.browser_download_url, {
+        headers: { Accept: 'application/json' }
+      });
+      if (!manifestResponse.ok) throw new Error('Не удалось получить описание обновления: ' + manifestResponse.status);
+      const info = await manifestResponse.json() as UpdateInfo;
+      if (!info || typeof info.version !== 'string' || !Number.isInteger(info.versionCode) ||
+          typeof info.apkUrl !== 'string' ||
+          !info.apkUrl.startsWith('https://github.com/Redbox777/my-ogorod/releases/')) {
+        throw new Error('В последнем релизе обнаружено некорректное описание обновления.');
       }
       if (info.versionCode > appVersionCode) {
         setUpdateInfo(info);
