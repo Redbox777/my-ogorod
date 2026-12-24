@@ -14,6 +14,19 @@ type GitHubRelease = { assets?: Array<{ name: string; browser_download_url: stri
 const LATEST_RELEASE_URL = 'https://api.github.com/repos/Redbox777/my-ogorod/releases/latest';
 const APK_FILE_NAME = 'my-ogorod-update.apk';
 
+function isTrustedReleaseAsset(value: unknown): value is string {
+  if (typeof value !== 'string') return false;
+  try {
+    const url = new URL(value);
+    return url.protocol === 'https:' &&
+      url.hostname === 'github.com' &&
+      !url.username && !url.password &&
+      /^\\/Redbox777\\/my-ogorod\\/releases\\/download\\/[^/]+\\/[^/]+\\.apk$/i.test(url.pathname);
+  } catch {
+    return false;
+  }
+}
+
 export default function SettingsScreen() {
   const [name,setName]=useState('Лина');
   const [saving,setSaving]=useState(false);
@@ -52,9 +65,10 @@ export default function SettingsScreen() {
       });
       if (!manifestResponse.ok) throw new Error('Не удалось получить описание обновления: ' + manifestResponse.status);
       const info = await manifestResponse.json() as UpdateInfo;
-      if (!info || typeof info.version !== 'string' || !Number.isInteger(info.versionCode) ||
-          typeof info.apkUrl !== 'string' ||
-          !info.apkUrl.startsWith('https://github.com/Redbox777/my-ogorod/releases/')) {
+      if (!info || typeof info.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(info.version) ||
+          !Number.isSafeInteger(info.versionCode) || info.versionCode <= 0 ||
+          !isTrustedReleaseAsset(info.apkUrl) ||
+          (info.apkSizeBytes !== undefined && (!Number.isSafeInteger(info.apkSizeBytes) || info.apkSizeBytes < 100000))) {
         throw new Error('В последнем релизе обнаружено некорректное описание обновления.');
       }
       if (info.versionCode > appVersionCode) {
