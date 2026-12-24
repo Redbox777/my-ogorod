@@ -76,7 +76,7 @@ export default function SettingsScreen() {
       });
       if (!manifestResponse.ok) throw new Error('Не удалось получить описание обновления: ' + manifestResponse.status);
       const info = await manifestResponse.json() as UpdateInfo;
-      if (!info || typeof info.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(info.version) ||
+      if (!info || typeof info.version !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(info.version) ||
           !Number.isSafeInteger(info.versionCode) || info.versionCode <= 0 ||
           !isTrustedReleaseAsset(info.apkUrl, 'apk') ||
           (info.apkSizeBytes !== undefined && (!Number.isSafeInteger(info.apkSizeBytes) || info.apkSizeBytes < 100000))) {
