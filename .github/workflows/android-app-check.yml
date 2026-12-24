@@ -43,10 +43,11 @@ jobs:
             }));
             console.log(JSON.stringify({
               package: name, severity: item.severity, direct: item.isDirect,
-              range: item.range, fixAvailable: item.fixAvailable, advisories
+              range: item.range, fixAvailable: item.fixAvailable, via: item.via, advisories
             }));
           }
           NODE
+          npm explain expo @expo/fingerprint minimatch || true
       - run: npx expo install --check
       - run: npm run typecheck
 
