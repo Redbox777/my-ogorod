@@ -107,6 +107,9 @@ jobs:
         run: npx expo prebuild --platform android --non-interactive
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
+        with:
+          # setup-android@v3 defaults to the obsolete `tools` package, which sdkmanager no longer provides.
+          packages: platform-tools
       - name: Install SDK packages declared by the generated Android project
         run: |
           node <<'NODE'
