@@ -80,7 +80,7 @@ export default function SettingsScreen() {
       });
       const result = await task.downloadAsync();
       if (!result?.uri) throw new Error('Загрузка не завершилась.');
-      const info = await FileSystem.getInfoAsync(result.uri, { size: true });
+      const info = await FileSystem.getInfoAsync(result.uri);
       if (!info.exists || !info.size || info.size < 100000) throw new Error('Загруженный APK отсутствует или повреждён.');
       if (updateInfo.apkSizeBytes && info.size !== updateInfo.apkSizeBytes) {
         throw new Error('Размер APK не совпадает с опубликованным. Загрузка отклонена; попробуйте ещё раз.');
