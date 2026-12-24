@@ -1,7 +1,7 @@
 import { useEffect, useMemo, useState } from 'react';
 import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { Stack } from 'expo-router';
-import { listCropCatalog } from '../src/garden/repository';
+import { listCropCatalog, recordDiagnostic } from '../src/garden/repository';
 import type { CropCatalogItem } from '../src/garden/types';
 
 const ALL = 'Все';
@@ -18,7 +18,7 @@ export default function ReferenceScreen() {
     let active = true;
     listCropCatalog()
       .then(data => { if (active) setItems(data); })
-      .catch(() => { if (active) setError('Не удалось загрузить справочник. Попробуйте открыть экран ещё раз.'); })
+      .catch(error => { void recordDiagnostic('reference.load', error); if (active) setError('Не удалось загрузить справочник. Попробуйте открыть экран ещё раз.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
