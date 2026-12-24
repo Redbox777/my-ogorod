@@ -21,6 +21,8 @@ export default function WeatherScreen() {
   const [error, setError] = useState('');
   const [offline, setOffline] = useState(false);
   const [updated, setUpdated] = useState('');
+  const [ready, setReady] = useState(false);
+  const [initialRefreshStarted, setInitialRefreshStarted] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -33,7 +35,7 @@ export default function WeatherScreen() {
           setForecast(saved); setUpdated(saved.fetchedAt); setOffline(true);
         }
       } catch (e) { void recordDiagnostic('weather.cache', e); } }
-    }).catch(e => { setError('Не удалось прочитать сохранённые данные.'); void recordDiagnostic('weather.init', e); });
+    }).catch(e => { setError('Не удалось прочитать сохранённые данные.'); void recordDiagnostic('weather.init', e); }).finally(() => setReady(true));
     return () => { alive = false; };
   }, []);
 
@@ -50,8 +52,11 @@ export default function WeatherScreen() {
   }, [forecast]);
 
   useEffect(() => {
-    if (place && !forecast && !loading) void refresh(place);
-  }, [place, forecast, loading, refresh]);
+    if (ready && place && !initialRefreshStarted && !loading) {
+      setInitialRefreshStarted(true);
+      void refresh(place);
+    }
+  }, [ready, place, initialRefreshStarted, loading, refresh]);
 
   const search = async () => {
     if (query.trim().length < 2) { setError('Введите не менее двух букв названия.'); return; }
