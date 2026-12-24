@@ -14,14 +14,25 @@ type GitHubRelease = { assets?: Array<{ name: string; browser_download_url: stri
 const LATEST_RELEASE_URL = 'https://api.github.com/repos/Redbox777/my-ogorod/releases/latest';
 const APK_FILE_NAME = 'my-ogorod-update.apk';
 
-function isTrustedReleaseAsset(value: unknown): value is string {
+function isTrustedReleaseAsset(value: unknown, expectedName: 'latest.json' | 'apk'): value is string {
   if (typeof value !== 'string') return false;
   try {
     const url = new URL(value);
+    const parts = url.pathname.split('/');
+    const fileName = parts[6] ?? '';
     return url.protocol === 'https:' &&
       url.hostname === 'github.com' &&
       !url.username && !url.password &&
-      /^\\/Redbox777\\/my-ogorod\\/releases\\/download\\/[^/]+\\/[^/]+\\.apk$/i.test(url.pathname);
+      !url.search && !url.hash &&
+      parts.length === 7 &&
+      parts[1] === 'Redbox777' &&
+      parts[2] === 'my-ogorod' &&
+      parts[3] === 'releases' &&
+      parts[4] === 'download' &&
+      !!parts[5] &&
+      (expectedName === 'latest.json'
+        ? fileName === 'latest.json'
+        : /^[A-Za-z0-9._-]+\.apk$/i.test(fileName));
   } catch {
     return false;
   }
@@ -57,7 +68,7 @@ export default function SettingsScreen() {
       if (!releaseResponse.ok) throw new Error('GitHub не ответил: ' + releaseResponse.status);
       const release = await releaseResponse.json() as GitHubRelease;
       const manifestAsset = release.assets?.find(asset => asset.name === 'latest.json');
-      if (!manifestAsset?.browser_download_url) {
+      if (!manifestAsset?.browser_download_url || !isTrustedReleaseAsset(manifestAsset.browser_download_url, 'latest.json')) {
         throw new Error('В последнем релизе отсутствует файл latest.json. Обновление пока недоступно.');
       }
       const manifestResponse = await fetch(manifestAsset.browser_download_url, {
@@ -67,7 +78,7 @@ export default function SettingsScreen() {
       const info = await manifestResponse.json() as UpdateInfo;
       if (!info || typeof info.version !== 'string' || !/^\\d+\\.\\d+\\.\\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(info.version) ||
           !Number.isSafeInteger(info.versionCode) || info.versionCode <= 0 ||
-          !isTrustedReleaseAsset(info.apkUrl) ||
+          !isTrustedReleaseAsset(info.apkUrl, 'apk') ||
           (info.apkSizeBytes !== undefined && (!Number.isSafeInteger(info.apkSizeBytes) || info.apkSizeBytes < 100000))) {
         throw new Error('В последнем релизе обнаружено некорректное описание обновления.');
       }
