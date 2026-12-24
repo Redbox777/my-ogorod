@@ -1,7 +1,7 @@
 import { useCallback, useEffect, useMemo, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
-import { listPlantings, listCompletedGardenTasks, setGardenTaskCompleted, getGardenRemindersEnabled, setGardenRemindersEnabled } from '../../src/garden/repository';
+import { listPlantings, listCompletedGardenTasks, setGardenTaskCompleted, getGardenRemindersEnabled, setGardenRemindersEnabled, recordDiagnostic } from '../../src/garden/repository';
 import { buildPlantingEvents, formatGardenDate, sortGardenEvents, type GardenEvent } from '../../src/garden/calendarEngine';
 import { getGardenReminderPermission, requestGardenReminderPermission, sendTestGardenNotification, refreshGardenRemindersFromDatabase } from '../../src/garden/notificationService';
 import type { Planting } from '../../src/garden/types';
@@ -57,6 +57,7 @@ export default function CalendarScreen() {
       setPermissionGranted(permission);
       setError('');
     }).catch(e => {
+      void recordDiagnostic('calendar.load', e);
       if (active) setError(e instanceof Error ? e.message : 'Не удалось загрузить календарь.');
     }).finally(() => {
       if (active) setLoading(false);
@@ -87,7 +88,7 @@ export default function CalendarScreen() {
     let active = true;
     refreshGardenRemindersFromDatabase()
       .then(count => { if (active) setScheduledCount(count); })
-      .catch(e => { if (active) setError(e instanceof Error ? e.message : 'Не удалось обновить напоминания.'); });
+      .catch(e => { void recordDiagnostic('calendar.reminders.sync', e); if (active) setError(e instanceof Error ? e.message : 'Не удалось обновить напоминания.'); });
     return () => { active = false; };
   }, [events, completedSet, remindersEnabled, loading, permissionGranted]);
 
