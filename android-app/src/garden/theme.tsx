@@ -11,7 +11,7 @@ const palettes = {
     border: '#E4EBE0', input: '#FBFCFA', inputBorder: '#DDE5D8',
     primary: '#477A45', primaryText: '#FFFFFF', accent: '#365D34',
     danger: '#B14C43', warning: '#A16A37', subtle: '#EAF1E5',
-    divider: '#EFF2EC', status: 'dark' as const
+    divider: '#EFF2EC'
   },
   dark: {
     background: '#151C16', surface: '#202A21', surfaceAlt: '#29382B',
@@ -19,7 +19,7 @@ const palettes = {
     border: '#39483A', input: '#1B251C', inputBorder: '#465646',
     primary: '#78A970', primaryText: '#142015', accent: '#A9D19F',
     danger: '#E18B80', warning: '#D7A66F', subtle: '#2A3A2C',
-    divider: '#344235', status: 'light' as const
+    divider: '#344235'
   }
 };
 
