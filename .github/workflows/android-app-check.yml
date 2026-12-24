@@ -117,7 +117,7 @@ jobs:
           # setup-android@v3 defaults to the obsolete `tools` package, which sdkmanager no longer provides.
           packages: platform-tools
       - name: Install SDK packages declared by the generated Android project
-        working-directory: android
+        working-directory: android-app/android
         run: |
           cat > /tmp/print-android-sdk.init.gradle <<'GRADLE'
           gradle.projectsEvaluated {
