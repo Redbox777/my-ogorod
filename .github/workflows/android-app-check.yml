@@ -52,6 +52,12 @@ jobs:
           }
           NODE
           npm explain expo @expo/fingerprint minimatch || true
+          npm audit --omit=dev --json > npm-audit-production.json || true
+          node - <<'NODE'
+          const fs = require('fs');
+          const report = JSON.parse(fs.readFileSync('npm-audit-production.json', 'utf8'));
+          console.log('Production dependency audit summary:', JSON.stringify(report.metadata?.vulnerabilities ?? {}));
+          NODE
       - run: npx expo install --check
       - run: npm run typecheck
 
