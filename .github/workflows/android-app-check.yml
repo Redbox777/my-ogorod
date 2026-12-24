@@ -14,12 +14,14 @@ on:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
       - '.github/workflows/android-development-apk.yml'
+      - '.github/workflows/android-release.yml'
   pull_request:
     branches: [android-v1]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
       - '.github/workflows/android-development-apk.yml'
+      - '.github/workflows/android-release.yml'
 
 jobs:
   checks:
@@ -79,22 +81,13 @@ jobs:
         with:
           distribution: temurin
           java-version: '17'
-      - name: Set up preinstalled Android SDK
-        env:
-          ANDROID_HOME: /usr/local/lib/android/sdk
-          ANDROID_SDK_ROOT: /usr/local/lib/android/sdk
-        run: |
-          echo "$ANDROID_HOME/cmdline-tools/latest/bin" >> "$GITHUB_PATH"
-          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
-          yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
-          "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-37" "build-tools;36.0.0"
       - name: Install JavaScript dependencies
         run: npm install
       - name: Define the Worklets stable C++ API target for Expo Modules Core
         run: |
           CORE_CMAKE="node_modules/expo-modules-core/android/CMakeLists.txt"
           if ! grep -q 'WORKLETS_STABLE_API_TARGET' "$CORE_CMAKE"; then
-            printf '\n\ntarget_compile_definitions(\n  expo-modules-worklets\n  PRIVATE\n  "WORKLETS_STABLE_API_TARGET=\\\"0.14.0\\\""\n)\n' >> "$CORE_CMAKE"
+            printf '\n\ntarget_compile_definitions(\n  expo-modules-worklets\n  PRIVATE\n  "WORKLETS_STABLE_API_TARGET=\\\"0.14.0\\\""<<\n)\n' >> "$CORE_CMAKE"
           fi
           grep -n -A4 'WORKLETS_STABLE_API_TARGET' "$CORE_CMAKE"
       - name: Use the CI-provided JDK without Foojay auto-provisioning
@@ -106,11 +99,35 @@ jobs:
           fi
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v3
+      - name: Install SDK packages declared by the generated Android project
+        run: |
+          node <<'NODE'
+          const fs = require('node:fs');
+          const gradle = fs.readFileSync('android/build.gradle', 'utf8');
+          const compileSdk = gradle.match(/compileSdkVersion\\s*(?:=)?\\s*(\\d+)/)?.[1];
+          const buildTools = gradle.match(/buildToolsVersion\\s*(?:=)?\\s*["']([^"']+)["']/)?.[1];
+          const ndkVersion = gradle.match(/ndkVersion\\s*(?:=)?\\s*["']([^"']+)["']/)?.[1];
+          if (!compileSdk || !buildTools) {
+            throw new Error('Could not read compileSdkVersion/buildToolsVersion from generated android/build.gradle');
+          }
+          const packages = [
+            `platforms;android-${compileSdk}`,
+            `build-tools;${buildTools}`,
+            'platform-tools'
+          ];
+          if (ndkVersion) packages.push(`ndk;${ndkVersion}`);
+          fs.writeFileSync('/tmp/my-ogorod-android-sdk-packages', packages.join('\\n'));
+          console.log('Android SDK packages required by generated project:', packages.join(', '));
+          NODE
+          yes | sdkmanager --licenses
+          xargs -r sdkmanager < /tmp/my-ogorod-android-sdk-packages
       - name: Build standalone release APK
         working-directory: android-app/android
         run: |
           chmod +x ./gradlew
-          ./gradlew assembleRelease
+          ./gradlew --no-daemon assembleRelease
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
