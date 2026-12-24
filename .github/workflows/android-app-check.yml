@@ -1,5 +1,6 @@
 name: Android app checks and standalone APK
 # Android 0.6 functional audit
+# Run CI against the complete current branch head.
 
 on:
   workflow_dispatch:
