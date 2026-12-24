@@ -47,7 +47,7 @@ export default function WeatherScreen() {
       await Promise.all([saveAppSetting(PLACE_KEY, JSON.stringify(selected)), saveAppSetting(CACHE_KEY, JSON.stringify(result))]);
     } catch (e) {
       setError(e instanceof Error ? e.message : 'Не удалось загрузить прогноз.');
-      setOffline(!!forecast); void recordDiagnostic('weather.refresh', e);
+      setOffline(!!forecast && forecast.place.latitude === selected.latitude && forecast.place.longitude === selected.longitude); void recordDiagnostic('weather.refresh', e);
     } finally { setLoading(false); }
   }, [forecast]);
 
@@ -70,7 +70,7 @@ export default function WeatherScreen() {
   };
 
   const choose = async (selected: WeatherPlace) => {
-    setPlaces([]); setQuery(''); setForecast(null); setPlace(selected); setOffline(false);
+    setPlaces([]); setQuery(''); setForecast(null); setPlace(selected); setOffline(false); setInitialRefreshStarted(true);
     await saveAppSetting(PLACE_KEY, JSON.stringify(selected)).catch(e => void recordDiagnostic('weather.save_place', e));
     await refresh(selected);
   };
