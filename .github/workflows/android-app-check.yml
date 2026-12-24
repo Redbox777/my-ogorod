@@ -3,7 +3,7 @@ name: Android app checks and standalone APK
 on:
   workflow_dispatch:
   push:
-    branches: [android-v1, android-v0.4, android-v0.5]
+    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
