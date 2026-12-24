@@ -112,9 +112,12 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const gradle = fs.readFileSync('android/build.gradle', 'utf8');
-          const compileSdk = gradle.match(/compileSdkVersion\s*=.*?(\d+)/s)?.[1];
-          const buildTools = gradle.match(/buildToolsVersion\s*=.*?["']([^"']+)["']/s)?.[1];
-          const ndkVersion = gradle.match(/ndkVersion\s*=.*?["']([^"']+)["']/s)?.[1];
+          const compileLine = gradle.match(/compileSdkVersion\\s*=([^\\n]+)/)?.[1] ?? '';
+          const compileSdk = compileLine.match(/(\\d+)/)?.[1];
+          const buildToolsLine = gradle.match(/buildToolsVersion\\s*=([^\\n]+)/)?.[1] ?? '';
+          const buildTools = [...buildToolsLine.matchAll(/[\"']([^\"']+)[\"']/g)].at(-1)?.[1];
+          const ndkLine = gradle.match(/ndkVersion\\s*=([^\\n]+)/)?.[1] ?? '';
+          const ndkVersion = [...ndkLine.matchAll(/[\"']([^\"']+)[\"']/g)].at(-1)?.[1];
           if (!compileSdk || !buildTools) {
             throw new Error('Could not read compileSdkVersion/buildToolsVersion from generated android/build.gradle');
           }
