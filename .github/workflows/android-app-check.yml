@@ -105,6 +105,12 @@ jobs:
           fi
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
+      - name: Inspect generated Android Gradle SDK configuration
+        run: |
+          echo "---- android/build.gradle ----"
+          sed -n '1,240p' android/build.gradle
+          echo "---- SDK-related Gradle declarations ----"
+          grep -RniE 'compileSdk|buildTools|ndkVersion' android --include='*.gradle' --include='*.gradle.kts' --include='gradle.properties' | head -160 || true
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
         with:
