@@ -3,10 +3,12 @@ import { ActivityIndicator, Pressable, ScrollView, StyleSheet, Text, TextInput, 
 import { Stack } from 'expo-router';
 import { listCropCatalog, recordDiagnostic } from '../src/garden/repository';
 import type { CropCatalogItem } from '../src/garden/types';
+import { useAppTheme } from '../src/garden/theme';
 
 const ALL = 'Все';
 
 export default function ReferenceScreen() {
+  const { colors } = useAppTheme();
   const [items, setItems] = useState<CropCatalogItem[]>([]);
   const [category, setCategory] = useState(ALL);
   const [query, setQuery] = useState('');
@@ -32,68 +34,68 @@ export default function ReferenceScreen() {
     );
   }, [items, category, query]);
 
-  return <View style={styles.page}>
-    <Stack.Screen options={{ title: 'Справочник растений', headerShown: true, headerTintColor: '#314A31', headerStyle: { backgroundColor: '#F4F7F0' } }} />
-    <Text style={styles.intro}>Культуры, сроки выращивания и основные правила ухода.</Text>
+  return <View style={[styles.page,{backgroundColor:colors.background}]}>
+    <Stack.Screen options={{ title: 'Справочник растений', headerShown: true, headerTintColor: colors.text, headerStyle: { backgroundColor: colors.surface }, headerTitleStyle:{color:colors.text} }} />
+    <Text style={[styles.intro,{color:colors.textSecondary}]}>Культуры, сроки выращивания и основные правила ухода.</Text>
     <TextInput
       value={query}
       onChangeText={setQuery}
       placeholder="Найти культуру..."
-      placeholderTextColor="#8A9785"
-      style={styles.search}
+      placeholderTextColor={colors.muted}
+      style={[styles.search,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]}
       autoCorrect={false}
     />
     <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-      {categories.map(item => <Pressable key={item} onPress={() => setCategory(item)} style={[styles.filter, category === item && styles.filterActive]}>
-        <Text style={[styles.filterText, category === item && styles.filterTextActive]}>{item}</Text>
+      {categories.map(item => <Pressable key={item} onPress={() => setCategory(item)} style={[styles.filter,{backgroundColor:category===item?colors.primary:colors.surfaceAlt,borderColor:colors.border}, category === item && styles.filterActive]}>
+        <Text style={[styles.filterText,{color:category===item?colors.primaryText:colors.textSecondary}, category === item && styles.filterTextActive]}>{item}</Text>
       </Pressable>)}
     </ScrollView>
     {loading ? <ActivityIndicator color="#477A45" style={styles.loader} /> :
-      error ? <Text style={styles.error}>{error}</Text> :
+      error ? <Text style={[styles.error,{color:colors.danger}]}>{error}</Text> :
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-        <Text style={styles.count}>Культур в справочнике: {filtered.length}</Text>
+        <Text style={[styles.count,{color:colors.muted}]}>Культур в справочнике: {filtered.length}</Text>
         {filtered.map(item => {
           const expanded = expandedId === item.id;
           const range = item.days_to_harvest_min && item.days_to_harvest_max
             ? `${item.days_to_harvest_min}–${item.days_to_harvest_max} дней`
             : 'Зависит от способа выращивания';
-          return <View key={item.id} style={styles.card}>
+          return <View key={item.id} style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
             <Pressable onPress={() => setExpandedId(expanded ? null : item.id)} style={styles.cardHead}>
               <View style={styles.cardTitleWrap}>
-                <Text style={styles.cropName}>{item.name}</Text>
-                <Text style={styles.category}>{item.category}</Text>
+                <Text style={[styles.cropName,{color:colors.text}]}>{item.name}</Text>
+                <Text style={[styles.category,{color:colors.textSecondary}]}>{item.category}</Text>
               </View>
               <View style={styles.summary}>
-                <Text style={styles.summaryValue}>{range}</Text>
-                <Text style={styles.summaryLabel}>до первого сбора · {item.harvest_basis.toLowerCase()}</Text>
+                <Text style={[styles.summaryValue,{color:colors.accent}]}>{range}</Text>
+                <Text style={[styles.summaryLabel,{color:colors.muted}]}>до первого сбора · {item.harvest_basis.toLowerCase()}</Text>
               </View>
-              <Text style={styles.chevron}>{expanded ? '−' : '+'}</Text>
+              <Text style={[styles.chevron,{color:colors.accent}]}>{expanded ? '−' : '+'}</Text>
             </Pressable>
-            {expanded && <View style={styles.details}>
-              <Detail label="Как сеять" value={item.sowing_method} />
-              <Detail label="Глубина посева" value={item.sowing_depth_cm + ' см'} />
-              <Detail label="Расстояние между растениями" value={item.plant_spacing_cm + ' см'} />
-              <Detail label="Междурядья" value={item.row_spacing_cm + ' см'} />
-              <Detail label="Освещение" value={item.sunlight} />
-              <Detail label="Полив" value={item.watering} />
-              <Detail label="Почва" value={item.soil} />
-              <Detail label="Сбор урожая" value={item.harvest} />
-              <Detail label="Повторный посев" value={item.repeat_sowing_days ? `Ориентировочно каждые ${item.repeat_sowing_days} дней` : 'Не задан; зависит от культуры и сезона'} />
-              <Detail label="Примечания" value={item.care_notes} />
+            {expanded && <View style={[styles.details,{borderTopColor:colors.border}]}>
+              <Detail colors={colors} label="Как сеять" value={item.sowing_method} />
+              <Detail colors={colors} label="Глубина посева" value={item.sowing_depth_cm + ' см'} />
+              <Detail colors={colors} label="Расстояние между растениями" value={item.plant_spacing_cm + ' см'} />
+              <Detail colors={colors} label="Междурядья" value={item.row_spacing_cm + ' см'} />
+              <Detail colors={colors} label="Освещение" value={item.sunlight} />
+              <Detail colors={colors} label="Полив" value={item.watering} />
+              <Detail colors={colors} label="Почва" value={item.soil} />
+              <Detail colors={colors} label="Сбор урожая" value={item.harvest} />
+              <Detail colors={colors} label="Повторный посев" value={item.repeat_sowing_days ? `Ориентировочно каждые ${item.repeat_sowing_days} дней` : 'Не задан; зависит от культуры и сезона'} />
+              <Detail colors={colors} label="Примечания" value={item.care_notes} />
             </View>}
           </View>;
         })}
-        {!filtered.length && <Text style={styles.empty}>Ничего не найдено. Попробуйте изменить запрос или категорию.</Text>}
-        <Text style={styles.disclaimer}>Справочные значения ориентировочные. Перед посевом учитывайте описание конкретного сорта, местный климат и фактическую погоду.</Text>
+        {!filtered.length && <Text style={[styles.empty,{color:colors.textSecondary}]}>Ничего не найдено. Попробуйте изменить запрос или категорию.</Text>}
+        <Text style={[styles.disclaimer,{color:colors.muted}]}>Справочные значения ориентировочные. Перед посевом учитывайте описание конкретного сорта, местный климат и фактическую погоду.</Text>
       </ScrollView>
     }
   </View>;
 }
 
-function Detail({ label, value }: { label: string; value: string }) {
+function Detail({ label, value, colors }: { label: string; value: string; colors: { text: string; textSecondary: string } }) {
   return <View style={styles.detailRow}>
-    <Text style={styles.detailLabel}>{label}</Text>
-    <Text style={styles.detailValue}>{value}</Text>
+    <Text style={[styles.detailLabel,{color:colors.textSecondary}]}>{label}</Text>
+    <Text style={[styles.detailValue,{color:colors.text}]}>{value}</Text>
   </View>;
 }
 
