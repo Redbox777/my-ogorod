@@ -67,7 +67,15 @@ export async function savePlanting(input:PlantingInput,id?:number) {
       input.bedId,crop.id,catalogId,variety,input.plantedOn,input.plantingMethod??'sowing',quantity,notes);
   }
 }
-export async function removePlanting(id:number) { const db=await getDatabase(); await db.withTransactionAsync(async()=>{ await db.runAsync('DELETE FROM garden_planner_tasks WHERE source=\'recommendation\' AND planting_id=?',id); await db.runAsync('DELETE FROM plantings WHERE id=?',id); }); }
+export async function removePlanting(id:number) {
+  const db=await getDatabase();
+  await db.withTransactionAsync(async()=>{
+    const planting=await db.getFirstAsync<{crop_id:number}>('SELECT crop_id FROM plantings WHERE id=?',id);
+    await db.runAsync("DELETE FROM garden_planner_tasks WHERE source='recommendation' AND planting_id=?",id);
+    await db.runAsync('DELETE FROM plantings WHERE id=?',id);
+    if(planting) await db.runAsync('DELETE FROM crops WHERE id=? AND NOT EXISTS (SELECT 1 FROM plantings WHERE crop_id=?)',planting.crop_id,planting.crop_id);
+  });
+}
 export async function listCropCatalog():Promise<CropCatalogItem[]> {
   const db=await getDatabase();
   await db.withTransactionAsync(async()=>{ for(const c of CROP_CATALOG) await db.runAsync(`INSERT OR IGNORE INTO crop_catalog
