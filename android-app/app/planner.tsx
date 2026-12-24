@@ -1,0 +1,181 @@
+import { useCallback, useMemo, useState } from 'react';
+import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
+import { useFocusEffect } from 'expo-router';
+import { addRecommendationToPlanner, addManualPlannerTask, listCompletedGardenTasks, listGardenPlannerTasks, removeGardenPlannerTask, updateGardenPlannerTaskStatus, type GardenPlannerTask } from '../src/garden/repository';
+import { buildPlantingEvents, formatGardenDate, sortGardenEvents, type GardenEvent } from '../src/garden/calendarEngine';
+import { refreshGardenRemindersFromDatabase } from '../src/garden/notificationService';
+import { listPlantings } from '../src/garden/repository';
+import type { Planting } from '../src/garden/types';
+
+const PLANNER_RECOMMENDATION_DAYS = 180;
+
+function localIso(date = new Date()) {
+  return date.getFullYear()+'-'+String(date.getMonth()+1).padStart(2,'0')+'-'+String(date.getDate()).padStart(2,'0');
+}
+function plusDays(iso:string, days:number) {
+  const [y,m,d]=iso.split('-').map(Number);
+  const date=new Date(y,m-1,d+days);
+  return localIso(date);
+}
+function cropFor(planting:Planting) {
+  return planting.crop_catalog_id && planting.catalog_slug ? {
+    slug:planting.catalog_slug, category:planting.catalog_category??'',
+    days_to_harvest_min:planting.catalog_harvest_min, days_to_harvest_max:planting.catalog_harvest_max,
+    harvest_basis:planting.catalog_harvest_basis??'', repeat_sowing_days:planting.catalog_repeat_sowing_days
+  } : null;
+}
+
+export default function PlannerScreen() {
+  const today=localIso();
+  const [tasks,setTasks]=useState<GardenPlannerTask[]>([]);
+  const [recommendations,setRecommendations]=useState<GardenEvent[]>([]);
+  const [title,setTitle]=useState('');
+  const [description,setDescription]=useState('');
+  const [loading,setLoading]=useState(true);
+  const [busy,setBusy]=useState<string|null>(null);
+  const [error,setError]=useState('');
+
+  const reload=useCallback(async()=>{
+    const [saved,plantings,completed]=await Promise.all([listGardenPlannerTasks(),listPlantings(),listCompletedGardenTasks()]);
+    const completedSet=new Set(completed);
+    const events=sortGardenEvents(plantings.flatMap(p=>buildPlantingEvents(p,cropFor(p))))
+      .filter(event=>event.date>=today && event.date<=plusDays(today,PLANNER_RECOMMENDATION_DAYS) && !completedSet.has(event.id));
+    setTasks(saved);
+    setRecommendations(events);
+  },[today]);
+
+  useFocusEffect(useCallback(()=>{
+    let active=true;
+    setLoading(true);
+    Promise.all([listGardenPlannerTasks(),listPlantings(),listCompletedGardenTasks()]).then(([saved,plantings,completed])=>{
+      if(!active)return;
+      setTasks(saved);
+      const completedSet=new Set(completed);
+      setRecommendations(sortGardenEvents(plantings.flatMap(p=>buildPlantingEvents(p,cropFor(p))))
+        .filter(event=>event.date>=today && event.date<=plusDays(today,PLANNER_RECOMMENDATION_DAYS) && !completedSet.has(event.id)));
+      setError('');
+    }).catch(e=>{if(active)setError(e instanceof Error?e.message:'Не удалось загрузить планировщик.');})
+      .finally(()=>{if(active)setLoading(false);});
+    return()=>{active=false;};
+  },[today]));
+
+  const plannedToday=useMemo(()=>tasks.filter(t=>t.task_date===today && t.status!=='completed'),[tasks,today]);
+  const completedToday=useMemo(()=>tasks.filter(t=>t.task_date===today && t.status==='completed'),[tasks,today]);
+  const addedEventIds=useMemo(()=>new Set(tasks.filter(t=>t.event_id).map(t=>t.event_id as string)),[tasks]);
+  const available=useMemo(()=>recommendations.filter(e=>!addedEventIds.has(e.id)),[recommendations,addedEventIds]);
+
+  async function afterChange() {
+    await reload();
+    await refreshGardenRemindersFromDatabase();
+  }
+  async function addSuggested(event:GardenEvent) {
+    setBusy(event.id);
+    try {
+      await addRecommendationToPlanner({id:event.id,plantingId:event.plantingId,title:event.title,details:event.details,cropName:event.cropName,bedName:event.bedName},today);
+      await afterChange();
+    } catch(e) { Alert.alert('Не удалось добавить задачу',e instanceof Error?e.message:'Попробуйте ещё раз.'); }
+    finally { setBusy(null); }
+  }
+  async function addManual() {
+    if(!title.trim()) { Alert.alert('Нужен заголовок','Напишите, что нужно сделать.'); return; }
+    setBusy('new');
+    try {
+      await addManualPlannerTask(title,today,description);
+      setTitle(''); setDescription('');
+      await afterChange();
+    } catch(e) { Alert.alert('Не удалось сохранить задачу',e instanceof Error?e.message:'Попробуйте ещё раз.'); }
+    finally { setBusy(null); }
+  }
+  async function changeStatus(task:GardenPlannerTask,status:GardenPlannerTask['status'],date?:string) {
+    setBusy(task.id);
+    try {
+      await updateGardenPlannerTaskStatus(task.id,status,date);
+      await afterChange();
+    } catch(e) { Alert.alert('Не удалось обновить задачу',e instanceof Error?e.message:'Попробуйте ещё раз.'); }
+    finally { setBusy(null); }
+  }
+  async function deleteTask(task:GardenPlannerTask) {
+    Alert.alert('Удалить задачу?',task.title,[{text:'Отмена',style:'cancel'},{text:'Удалить',style:'destructive',onPress:async()=>{
+      setBusy(task.id);
+      try { await removeGardenPlannerTask(task.id); await afterChange(); }
+      catch(e) { Alert.alert('Ошибка',e instanceof Error?e.message:'Не удалось удалить задачу.'); }
+      finally { setBusy(null); }
+    }}]);
+  }
+
+  return <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+    <Text style={styles.title}>Планировщик задач</Text>
+    <Text style={styles.subtitle}>Календарь предлагает работы по вашим посадкам. Вы сами выбираете, что включить в план на сегодня.</Text>
+    {error ? <Text style={styles.error}>{error}</Text> : null}
+    <View style={styles.summary}>
+      <Text style={styles.count}>{plannedToday.length}</Text>
+      <View style={styles.flex}>
+        <Text style={styles.summaryTitle}>В плане на сегодня</Text>
+        <Text style={styles.muted}>{completedToday.length} выполнено · задачи сохраняются на устройстве</Text>
+      </View>
+    </View>
+
+    <Text style={styles.section}>Мои задачи на сегодня</Text>
+    {loading ? <Text style={styles.muted}>Загружаем задачи…</Text> : null}
+    {!loading && plannedToday.length===0 ? <View style={styles.card}><Text style={styles.cardTitle}>Пока ничего не запланировано</Text><Text style={styles.muted}>Добавьте рекомендацию ниже или создайте собственную задачу.</Text></View> : null}
+    {plannedToday.map(task=><View key={task.id} style={styles.taskCard}>
+      <View style={styles.row}><View style={styles.flex}>
+        <Text style={styles.cardTitle}>{task.title}</Text>
+        {!!(task.crop_name||task.bed_name) ? <Text style={styles.meta}>{[task.crop_name,task.bed_name].filter(Boolean).join(' · ')}</Text>:null}
+        {!!task.description ? <Text style={styles.muted}>{task.description}</Text>:null}
+      </View><Text style={styles.status}>{task.status==='postponed'?'Перенесено':task.source==='manual'?'Моя задача':'Рекомендация'}</Text></View>
+      <View style={styles.actions}>
+        <Pressable disabled={busy===task.id} style={styles.primaryAction} onPress={()=>changeStatus(task,'completed')}><Text style={styles.primaryText}>Выполнено</Text></Pressable>
+        <Pressable disabled={busy===task.id} style={styles.secondaryAction} onPress={()=>changeStatus(task,'postponed',plusDays(today,1))}><Text style={styles.secondaryText}>На завтра</Text></Pressable>
+        {task.status==='postponed' ? <Pressable disabled={busy===task.id} style={styles.secondaryAction} onPress={()=>changeStatus(task,'planned',today)}><Text style={styles.secondaryText}>Вернуть</Text></Pressable>:null}
+        <Pressable disabled={busy===task.id} onPress={()=>deleteTask(task)} style={styles.deleteAction}><Text style={styles.deleteText}>Удалить</Text></Pressable>
+      </View>
+    </View>)}
+    {completedToday.length>0 ? <>
+      <Text style={styles.section}>Уже выполнено</Text>
+      {completedToday.map(task=><View key={task.id} style={[styles.taskCard,styles.doneCard]}><Text style={styles.doneTitle}>✓ {task.title}</Text><Pressable onPress={()=>changeStatus(task,'planned',today)}><Text style={styles.link}>Вернуть в план</Text></Pressable></View>)}
+    </>:null}
+
+    <Text style={styles.section}>Добавить свою задачу</Text>
+    <View style={styles.card}>
+      <TextInput value={title} onChangeText={setTitle} placeholder="Например: подготовить грядку" placeholderTextColor="#98A293" style={styles.input} maxLength={120}/>
+      <TextInput value={description} onChangeText={setDescription} placeholder="Комментарий (необязательно)" placeholderTextColor="#98A293" style={[styles.input,styles.multiline]} multiline maxLength={500}/>
+      <Pressable disabled={busy==='new'} onPress={addManual} style={styles.addButton}><Text style={styles.addText}>{busy==='new'?'Сохраняем…':'Добавить в план на сегодня'}</Text></Pressable>
+    </View>
+
+    <Text style={styles.section}>Рекомендации календаря</Text>
+    <Text style={styles.muted}>Выберите подходящие работы — они попадут в сегодняшний план. Даты в рекомендациях ориентировочные.</Text>
+    {available.length===0 ? <View style={styles.card}><Text style={styles.muted}>Новых рекомендаций на ближайшие 180 дней нет.</Text></View> : available.map(event=><View key={event.id} style={styles.suggestion}>
+      <View style={styles.row}><View style={styles.flex}>
+        <Text style={styles.cardTitle}>{event.title}</Text>
+        <Text style={styles.meta}>{event.cropName} · {event.bedName}</Text>
+        <Text style={styles.date}>{formatGardenDate(event.date)}</Text>
+        <Text style={styles.muted}>{event.details}</Text>
+      </View></View>
+      <Pressable disabled={busy===event.id} onPress={()=>addSuggested(event)} style={styles.secondaryAction}><Text style={styles.secondaryText}>{busy===event.id?'Добавляем…':'Выбрать на сегодня +'}</Text></Pressable>
+    </View>)}
+    <Text style={styles.footer}>Перенос меняет дату напоминания. Выполненные задачи не получают уведомления. Проверка влажности — это только осмотр почвы, а не автоматическая команда поливать.</Text>
+  </ScrollView>;
+}
+
+const styles=StyleSheet.create({
+  page:{flex:1,backgroundColor:'#F4F7F0'},content:{padding:18,paddingBottom:40,gap:12},
+  title:{fontSize:27,fontWeight:'800',color:'#263A28'},subtitle:{color:'#71806D',lineHeight:20},
+  summary:{backgroundColor:'#E8F0E3',borderRadius:16,padding:15,flexDirection:'row',alignItems:'center',gap:13},
+  count:{fontSize:31,fontWeight:'900',color:'#477A45'},flex:{flex:1},summaryTitle:{fontSize:15,fontWeight:'800',color:'#314A31'},
+  section:{fontSize:17,fontWeight:'800',color:'#263A28',marginTop:10},muted:{fontSize:12,color:'#788574',lineHeight:18},
+  card:{backgroundColor:'#FFF',borderRadius:16,padding:15,borderWidth:1,borderColor:'#E4EBE0',gap:9},
+  taskCard:{backgroundColor:'#FFF',borderRadius:16,padding:14,borderWidth:1,borderColor:'#E4EBE0',gap:10},
+  suggestion:{backgroundColor:'#FFF',borderRadius:15,padding:14,borderWidth:1,borderColor:'#E4EBE0',gap:10},
+  row:{flexDirection:'row',alignItems:'flex-start',gap:8},cardTitle:{fontSize:14,fontWeight:'800',color:'#314A31'},
+  meta:{fontSize:11,color:'#758270',marginTop:3},status:{fontSize:10,fontWeight:'800',color:'#71806D'},
+  actions:{flexDirection:'row',flexWrap:'wrap',gap:7},primaryAction:{backgroundColor:'#477A45',paddingHorizontal:12,paddingVertical:9,borderRadius:10},
+  primaryText:{color:'#FFF',fontSize:11,fontWeight:'800'},secondaryAction:{backgroundColor:'#E8F0E3',paddingHorizontal:12,paddingVertical:9,borderRadius:10,alignSelf:'flex-start'},
+  secondaryText:{color:'#3E693C',fontSize:11,fontWeight:'800'},deleteAction:{paddingHorizontal:10,paddingVertical:9},
+  deleteText:{color:'#A35C50',fontSize:11,fontWeight:'700'},doneCard:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+  doneTitle:{color:'#7A8774',fontSize:13,textDecorationLine:'line-through'},link:{color:'#477A45',fontSize:11,fontWeight:'800'},
+  input:{backgroundColor:'#F7F9F5',borderWidth:1,borderColor:'#E3EADF',borderRadius:10,padding:12,color:'#314A31',fontSize:13},
+  multiline:{minHeight:66,textAlignVertical:'top'},addButton:{backgroundColor:'#477A45',padding:13,borderRadius:11,alignItems:'center'},
+  addText:{color:'#FFF',fontSize:12,fontWeight:'800'},date:{color:'#477A45',fontSize:11,fontWeight:'800',marginTop:5},
+  error:{backgroundColor:'#FCEDEA',color:'#A33B32',padding:10,borderRadius:10},footer:{fontSize:10,color:'#899384',lineHeight:16,textAlign:'center',marginTop:10}
+});

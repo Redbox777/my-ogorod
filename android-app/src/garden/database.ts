@@ -49,7 +49,31 @@ async function openDatabase() {
     await database.execAsync("ALTER TABLE plantings ADD COLUMN planting_method TEXT NOT NULL DEFAULT 'sowing';");
   }
   await database.execAsync('CREATE INDEX IF NOT EXISTS idx_plantings_crop_catalog_id ON plantings(crop_catalog_id);');
-  await database.execAsync('PRAGMA user_version = 6;');
+  // Schema v7 is additive: existing garden data is not rebuilt or rewritten.
+  await database.withTransactionAsync(async () => {
+    await database.execAsync(`
+      CREATE TABLE IF NOT EXISTS garden_planner_tasks (
+        id TEXT PRIMARY KEY NOT NULL,
+        source TEXT NOT NULL CHECK (source IN ('recommendation','manual')),
+        event_id TEXT,
+        planting_id INTEGER,
+        title TEXT NOT NULL,
+        description TEXT NOT NULL DEFAULT '',
+        crop_name TEXT NOT NULL DEFAULT '',
+        bed_name TEXT NOT NULL DEFAULT '',
+        task_date TEXT NOT NULL,
+        status TEXT NOT NULL DEFAULT 'planned' CHECK (status IN ('planned','completed','postponed')),
+        created_at TEXT NOT NULL DEFAULT (datetime('now')),
+        updated_at TEXT NOT NULL DEFAULT (datetime('now')),
+        FOREIGN KEY (planting_id) REFERENCES plantings(id) ON DELETE SET NULL
+      );
+      CREATE UNIQUE INDEX IF NOT EXISTS idx_planner_event_unique
+        ON garden_planner_tasks(event_id) WHERE event_id IS NOT NULL;
+      CREATE INDEX IF NOT EXISTS idx_planner_date_status
+        ON garden_planner_tasks(task_date, status);
+    `);
+    await database.execAsync('PRAGMA user_version = 7;');
+  });
   return database;
 }
 export function getDatabase() {

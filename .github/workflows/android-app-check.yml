@@ -3,7 +3,7 @@ name: Android app checks and standalone APK
 on:
   workflow_dispatch:
   push:
-    branches: [android-v1]
+    branches: [android-v1, android-v0.4]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
@@ -63,6 +63,22 @@ jobs:
 
       - name: Install JavaScript dependencies
         run: npm install
+
+      - name: Define the Worklets stable C++ API target for Expo Modules Core
+        run: |
+          CORE_CMAKE="node_modules/expo-modules-core/android/CMakeLists.txt"
+          if ! grep -q 'WORKLETS_STABLE_API_TARGET' "$CORE_CMAKE"; then
+            printf '\n\ntarget_compile_definitions(\n  expo-modules-worklets\n  PRIVATE\n  "WORKLETS_STABLE_API_TARGET=\\\"0.14.0\\\""\n)\n' >> "$CORE_CMAKE"
+          fi
+          grep -n -A4 'WORKLETS_STABLE_API_TARGET' "$CORE_CMAKE"
+
+      - name: Use the CI-provided JDK without Foojay auto-provisioning
+        run: |
+          SETTINGS="node_modules/@react-native/gradle-plugin/settings.gradle.kts"
+          if [ -f "$SETTINGS" ]; then
+            sed -i '/foojay-resolver-convention/d' "$SETTINGS"
+            echo "Disabled optional Foojay JDK resolver; CI already provides Java 17."
+          fi
 
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive

@@ -27,6 +27,7 @@ export default function RootLayout() {
         <Stack.Screen name="reference" options={{ headerShown: true, title: 'Справочник растений' }} />
         <Stack.Screen name="settings" options={{ headerShown: true, title: 'Настройки' }} />
         <Stack.Screen name="diagnostics" options={{ headerShown: true, title: 'Диагностика' }} />
+        <Stack.Screen name="planner" options={{ headerShown: true, title: 'Планировщик задач' }} />
       </Stack>
     </>
   );
