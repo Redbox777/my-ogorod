@@ -1,4 +1,8 @@
 name: Android app checks and standalone APK
+
+concurrency:
+  group: android-app-check-${{ github.ref }}
+  cancel-in-progress: true
 # Android 0.7 checks
 # Run CI against the complete current branch head.
 
