@@ -3,10 +3,12 @@ import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 
 import { listBeds, listPlantings, listCropCatalog, removeBed, removePlanting, saveBed, savePlanting, recordDiagnostic } from '../../src/garden/repository';
 import type { Bed, CropCatalogItem, Planting } from '../../src/garden/types';
 import { refreshGardenRemindersFromDatabase } from '../../src/garden/notificationService';
+import { useAppTheme } from '../../src/garden/theme';
 
 const today = () => { const date = new Date(); const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; };
 
 export default function BedsScreen() {
+  const { colors } = useAppTheme();
   const [beds, setBeds] = useState<Bed[]>([]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [catalog, setCatalog] = useState<CropCatalogItem[]>([]);
@@ -152,51 +154,51 @@ export default function BedsScreen() {
 
   const field = (label: string, value: string, onChangeText: (value: string) => void, placeholder: string, extra?: string) => (
     <View style={styles.field}>
-      <Text style={styles.label}>{label}</Text>
-      <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor="#A0AA9A" style={styles.input} />
-      {extra ? <Text style={styles.helper}>{extra}</Text> : null}
+      <Text style={[styles.label,{color:colors.textSecondary}]}>{label}</Text>
+      <TextInput value={value} onChangeText={onChangeText} placeholder={placeholder} placeholderTextColor={colors.muted} style={[styles.input,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]} />
+      {extra ? <Text style={[styles.helper,{color:colors.muted}]}>{extra}</Text> : null}
     </View>
   );
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-      <Text style={styles.title}>Мои грядки</Text>
-      <Text style={styles.subtitle}>Сохраняйте грядки и посадки — данные останутся на этом устройстве.</Text>
+    <ScrollView style={[styles.page,{backgroundColor:colors.background}]} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
+      <Text style={[styles.title,{color:colors.text}]}>Мои грядки</Text>
+      <Text style={[styles.subtitle,{color:colors.textSecondary}]}>Сохраняйте грядки и посадки — данные останутся на этом устройстве.</Text>
 
-      {error ? <Text style={styles.error}>{error}</Text> : null}
-      {loading ? <Text style={styles.helper}>Загружаем данные…</Text> : null}
+      {error ? <Text style={[styles.error,{color:colors.danger,backgroundColor:colors.surfaceAlt}]}>{error}</Text> : null}
+      {loading ? <Text style={[styles.helper,{color:colors.muted}]}>Загружаем данные…</Text> : null}
 
       <View style={styles.actions}>
-        <Pressable style={styles.primaryButton} onPress={() => { resetBedForm(); setShowBedForm(true); }}>
-          <Text style={styles.primaryButtonText}>＋ Добавить грядку</Text>
+        <Pressable style={[styles.primaryButton,{backgroundColor:colors.primary}]} onPress={() => { resetBedForm(); setShowBedForm(true); }}>
+          <Text style={[styles.primaryButtonText,{color:colors.primaryText}]}>＋ Добавить грядку</Text>
         </Pressable>
         <Pressable style={[styles.secondaryButton, !beds.length && styles.disabled]} disabled={!beds.length} onPress={() => { resetPlantingForm(); setSelectedBedId(selectedBedId ?? beds[0]?.id ?? null); setShowPlantingForm(true); }}>
-          <Text style={styles.secondaryButtonText}>＋ Добавить посадку</Text>
+          <Text style={[styles.secondaryButtonText,{color:colors.accent}]}>＋ Добавить посадку</Text>
         </Pressable>
       </View>
 
-      {showBedForm ? <View style={styles.form}>
-        <Text style={styles.formTitle}>{editingBedId ? 'Изменить грядку' : 'Новая грядка'}</Text>
+      {showBedForm ? <View style={[styles.form,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+        <Text style={[styles.formTitle,{color:colors.text}]}>{editingBedId ? 'Изменить грядку' : 'Новая грядка'}</Text>
         {field('Название *', bedName, setBedName, 'Например, Грядка № 1')}
         {field('Описание', bedDescription, setBedDescription, 'Например, у забора, солнечная')}
         <View style={styles.actions}>
-          <Pressable style={styles.primaryButton} onPress={() => void submitBed()}><Text style={styles.primaryButtonText}>Сохранить</Text></Pressable>
-          <Pressable style={styles.cancelButton} onPress={resetBedForm}><Text style={styles.cancelText}>Отмена</Text></Pressable>
+          <Pressable style={[styles.primaryButton,{backgroundColor:colors.primary}]} onPress={() => void submitBed()}><Text style={[styles.primaryButtonText,{color:colors.primaryText}]}>Сохранить</Text></Pressable>
+          <Pressable style={[styles.cancelButton,{backgroundColor:colors.surfaceAlt}]} onPress={resetBedForm}><Text style={[styles.cancelText,{color:colors.textSecondary}]}>Отмена</Text></Pressable>
         </View>
       </View> : null}
 
-      {showPlantingForm ? <View style={styles.form}>
-        <Text style={styles.formTitle}>{editingPlantingId ? 'Изменить посадку' : 'Новая посадка'}</Text>
-        <Text style={styles.label}>Грядка *</Text>
+      {showPlantingForm ? <View style={[styles.form,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+        <Text style={[styles.formTitle,{color:colors.text}]}>{editingPlantingId ? 'Изменить посадку' : 'Новая посадка'}</Text>
+        <Text style={[styles.label,{color:colors.textSecondary}]}>Грядка *</Text>
         <View style={styles.chips}>
           {beds.map(bed => <Pressable key={bed.id} onPress={() => setSelectedBedId(bed.id)} style={[styles.chip, selectedBedId === bed.id && styles.chipSelected]}>
             <Text style={[styles.chipText, selectedBedId === bed.id && styles.chipTextSelected]}>{bed.name}</Text>
           </Pressable>)}
         </View>
         <View style={styles.field}>
-          <Text style={styles.label}>Культура из справочника *</Text>
-          <TextInput value={catalogSearch} onChangeText={setCatalogSearch} placeholder="Найти: томат, огурец, морковь..." placeholderTextColor="#A0AA9A" style={styles.input} />
-          <View style={styles.catalogOptions}>
+          <Text style={[styles.label,{color:colors.textSecondary}]}>Культура из справочника *</Text>
+          <TextInput value={catalogSearch} onChangeText={setCatalogSearch} placeholder="Найти: томат, огурец, морковь..." placeholderTextColor="#A0AA9A" style={[styles.input,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]} />
+          <View style={[styles.catalogOptions,{backgroundColor:colors.surface,borderColor:colors.border}]}>
             {catalog.filter(item => item.name.toLocaleLowerCase('ru-RU').includes(catalogSearch.trim().toLocaleLowerCase('ru-RU'))).slice(0, 30).map(item =>
               <Pressable key={item.id} onPress={() => { setSelectedCropCatalogId(item.id); setCropName(item.name); }} style={[styles.catalogOption, selectedCropCatalogId === item.id && styles.catalogOptionSelected]}>
                 <Text style={[styles.catalogOptionText, selectedCropCatalogId === item.id && styles.catalogOptionTextSelected]}>{item.name}</Text>
@@ -204,50 +206,50 @@ export default function BedsScreen() {
               </Pressable>
             )}
           </View>
-          {selectedCropCatalogId ? <Text style={styles.helper}>Выбрано: {catalog.find(item => item.id === selectedCropCatalogId)?.name}. Характеристики будут связаны с посадкой.</Text> : <Text style={styles.helper}>Выберите культуру из списка выше.</Text>}
+          {selectedCropCatalogId ? <Text style={[styles.helper,{color:colors.muted}]}>Выбрано: {catalog.find(item => item.id === selectedCropCatalogId)?.name}. Характеристики будут связаны с посадкой.</Text> : <Text style={[styles.helper,{color:colors.muted}]}>Выберите культуру из списка выше.</Text>}
         </View>
         {field('Сорт', variety, setVariety, 'Название сорта (необязательно)')}
         {field('Дата события *', plantedOn, setPlantedOn, '2027-05-15', 'Формат: ГГГГ-ММ-ДД')}
-        <Text style={styles.label}>Что именно произошло?</Text>
+        <Text style={[styles.label,{color:colors.textSecondary}]}>Что именно произошло?</Text>
         <View style={styles.chips}>
           {([{ value: 'sowing', label: 'Посев семян' }, { value: 'transplant', label: 'Высадка рассады' }, { value: 'bulb', label: 'Посадка луковицы' }] as const).map(option => <Pressable key={option.value} onPress={() => setPlantingMethod(option.value)} style={[styles.chip, plantingMethod === option.value && styles.chipSelected]}><Text style={[styles.chipText, plantingMethod === option.value && styles.chipTextSelected]}>{option.label}</Text></Pressable>)}
         </View>
-        <Text style={styles.helper}>Это важно для расчёта сроков урожая: дата высадки рассады отличается от даты посева.</Text>
+        <Text style={[styles.helper,{color:colors.muted}]}>Это важно для расчёта сроков урожая: дата высадки рассады отличается от даты посева.</Text>
         {field('Количество', quantity, setQuantity, 'Например, 6 кустов или 2 ряда')}
         {field('Заметка', notes, setNotes, 'Дополнительная информация')}
         <View style={styles.actions}>
-          <Pressable style={styles.primaryButton} onPress={() => void submitPlanting()}><Text style={styles.primaryButtonText}>Сохранить</Text></Pressable>
-          <Pressable style={styles.cancelButton} onPress={resetPlantingForm}><Text style={styles.cancelText}>Отмена</Text></Pressable>
+          <Pressable style={[styles.primaryButton,{backgroundColor:colors.primary}]} onPress={() => void submitPlanting()}><Text style={[styles.primaryButtonText,{color:colors.primaryText}]}>Сохранить</Text></Pressable>
+          <Pressable style={[styles.cancelButton,{backgroundColor:colors.surfaceAlt}]} onPress={resetPlantingForm}><Text style={[styles.cancelText,{color:colors.textSecondary}]}>Отмена</Text></Pressable>
         </View>
       </View> : null}
 
-      <Text style={styles.sectionTitle}>Список грядок</Text>
-      {!loading && beds.length === 0 ? <View style={styles.card}><Text style={styles.cardTitle}>Пока грядок нет</Text><Text style={styles.body}>Добавьте первую грядку — затем можно будет указать, что на ней посажено.</Text></View> : null}
+      <Text style={[styles.sectionTitle,{color:colors.text}]}>Список грядок</Text>
+      {!loading && beds.length === 0 ? <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.cardTitle,{color:colors.text}]}>Пока грядок нет</Text><Text style={[styles.body,{color:colors.textSecondary}]}>Добавьте первую грядку — затем можно будет указать, что на ней посажено.</Text></View> : null}
 
       {beds.map(bed => {
         const bedPlantings = plantings.filter(item => item.bed_id === bed.id);
-        return <View key={bed.id} style={styles.card}>
+        return <View key={bed.id} style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
           <View style={styles.cardHeader}>
             <View style={styles.flex}>
-              <Text style={styles.cardTitle}>{bed.name}</Text>
-              {bed.description ? <Text style={styles.body}>{bed.description}</Text> : null}
+              <Text style={[styles.cardTitle,{color:colors.text}]}>{bed.name}</Text>
+              {bed.description ? <Text style={[styles.body,{color:colors.textSecondary}]}>{bed.description}</Text> : null}
             </View>
             <View style={styles.smallActions}>
-              <Pressable onPress={() => startEditBed(bed)}><Text style={styles.actionText}>Изменить</Text></Pressable>
-              <Pressable onPress={() => confirmRemoveBed(bed)}><Text style={styles.deleteText}>Удалить</Text></Pressable>
+              <Pressable onPress={() => startEditBed(bed)}><Text style={[styles.actionText,{color:colors.accent}]}>Изменить</Text></Pressable>
+              <Pressable onPress={() => confirmRemoveBed(bed)}><Text style={[styles.deleteText,{color:colors.danger}]}>Удалить</Text></Pressable>
             </View>
           </View>
           {bedPlantings.length ? bedPlantings.map(item => <View key={item.id} style={styles.plantingRow}>
             <View style={styles.flex}>
-              <Text style={styles.plantingName}>{item.crop_name}{item.variety ? ` · ${item.variety}` : ''}</Text>
-              <Text style={styles.helper}>{item.planting_method === 'transplant' ? 'Высадка' : item.planting_method === 'bulb' ? 'Посадка луковицы' : 'Посев'}: {item.planted_on}{item.quantity ? ` · ${item.quantity}` : ''}</Text>
-              {item.notes ? <Text style={styles.helper}>{item.notes}</Text> : null}
+              <Text style={[styles.plantingName,{color:colors.text}]}>{item.crop_name}{item.variety ? ` · ${item.variety}` : ''}</Text>
+              <Text style={[styles.helper,{color:colors.muted}]}>{item.planting_method === 'transplant' ? 'Высадка' : item.planting_method === 'bulb' ? 'Посадка луковицы' : 'Посев'}: {item.planted_on}{item.quantity ? ` · ${item.quantity}` : ''}</Text>
+              {item.notes ? <Text style={[styles.helper,{color:colors.muted}]}>{item.notes}</Text> : null}
             </View>
             <View style={styles.smallActions}>
-              <Pressable onPress={() => startEditPlanting(item)}><Text style={styles.actionText}>Изменить</Text></Pressable>
-              <Pressable onPress={() => confirmRemovePlanting(item)}><Text style={styles.deleteText}>Удалить</Text></Pressable>
+              <Pressable onPress={() => startEditPlanting(item)}><Text style={[styles.actionText,{color:colors.accent}]}>Изменить</Text></Pressable>
+              <Pressable onPress={() => confirmRemovePlanting(item)}><Text style={[styles.deleteText,{color:colors.danger}]}>Удалить</Text></Pressable>
             </View>
-          </View>) : <Text style={styles.helper}>Посадок пока нет.</Text>}
+          </View>) : <Text style={[styles.helper,{color:colors.muted}]}>Посадок пока нет.</Text>}
         </View>;
       })}
     </ScrollView>
