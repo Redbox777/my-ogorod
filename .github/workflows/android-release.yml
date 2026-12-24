@@ -73,11 +73,7 @@ jobs:
           VERSION="$(node -p "require('./app.json').expo.version")"
           VERSION_CODE="$(node -p "require('./app.json').expo.android.versionCode")"
           APK_SIZE="$(stat -c%s my-ogorod.apk)"
-          node -e "const fs=require('fs'); const d={version:process.env.VERSION,versionCode:Number(process.env.VERSION_CODE),apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:Number(process.env.APK_SIZE),releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2)+'\\n')" 
-        env:
-          VERSION: ${{ github.ref_name }}
-          VERSION_CODE: ${{ github.run_number }}
-          APK_SIZE: 0
+          node -e "const fs=require('fs'); const c=require('./app.json').expo; const d={version:c.version,versionCode:c.android.versionCode,apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:fs.statSync('my-ogorod.apk').size,releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2)+'\\n')"
 
       - name: Publish GitHub Release
         working-directory: android-app
