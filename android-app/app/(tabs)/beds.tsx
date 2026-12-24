@@ -2,6 +2,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
 import { listBeds, listPlantings, listCropCatalog, removeBed, removePlanting, saveBed, savePlanting } from '../../src/garden/repository';
 import type { Bed, CropCatalogItem, Planting } from '../../src/garden/types';
+import { refreshGardenRemindersFromDatabase } from '../../src/garden/notificationService';
 
 const today = () => { const date = new Date(); const year = date.getFullYear(); const month = String(date.getMonth() + 1).padStart(2, '0'); const day = String(date.getDate()).padStart(2, '0'); return `${year}-${month}-${day}`; };
 
@@ -67,6 +68,7 @@ export default function BedsScreen() {
   const submitBed = async () => {
     try {
       await saveBed({ name: bedName, description: bedDescription }, editingBedId);
+      await refreshGardenRemindersFromDatabase();
       resetBedForm();
       await refresh();
     } catch (e) {
@@ -94,6 +96,7 @@ export default function BedsScreen() {
         quantity,
         notes
       }, editingPlantingId);
+      await refreshGardenRemindersFromDatabase();
       resetPlantingForm();
       await refresh();
     } catch (e) {
@@ -121,6 +124,7 @@ export default function BedsScreen() {
       { text: 'Удалить', style: 'destructive', onPress: async () => {
         try {
           await removeBed(bed.id);
+          await refreshGardenRemindersFromDatabase();
           if (selectedBedId === bed.id) setSelectedBedId(null);
           await refresh();
         } catch (e) {
@@ -136,6 +140,7 @@ export default function BedsScreen() {
       { text: 'Удалить', style: 'destructive', onPress: async () => {
         try {
           await removePlanting(planting.id);
+          await refreshGardenRemindersFromDatabase();
           await refresh();
         } catch (e) {
           Alert.alert('Не удалось удалить посадку', e instanceof Error ? e.message : 'Попробуйте ещё раз.');
