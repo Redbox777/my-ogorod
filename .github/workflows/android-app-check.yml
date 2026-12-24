@@ -1,11 +1,11 @@
 name: Android app checks and standalone APK
-# Android 0.6 functional audit
+# Android 0.7 checks
 # Run CI against the complete current branch head.
 
 on:
   workflow_dispatch:
   push:
-    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6]
+    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
@@ -41,18 +41,15 @@ jobs:
     steps:
       - name: Checkout Android branch
         uses: actions/checkout@v4
-
       - name: Set up Node.js
         uses: actions/setup-node@v4
         with:
           node-version: '22.13'
-
       - name: Set up Java
         uses: actions/setup-java@v4
         with:
           distribution: temurin
           java-version: '17'
-
       - name: Set up preinstalled Android SDK
         env:
           ANDROID_HOME: /usr/local/lib/android/sdk
@@ -62,10 +59,8 @@ jobs:
           echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
           yes | "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" --licenses
           "$ANDROID_HOME/cmdline-tools/latest/bin/sdkmanager" "platforms;android-36" "build-tools;36.0.0"
-
       - name: Install JavaScript dependencies
         run: npm install
-
       - name: Define the Worklets stable C++ API target for Expo Modules Core
         run: |
           CORE_CMAKE="node_modules/expo-modules-core/android/CMakeLists.txt"
@@ -73,7 +68,6 @@ jobs:
             printf '\n\ntarget_compile_definitions(\n  expo-modules-worklets\n  PRIVATE\n  "WORKLETS_STABLE_API_TARGET=\\\"0.14.0\\\""\n)\n' >> "$CORE_CMAKE"
           fi
           grep -n -A4 'WORKLETS_STABLE_API_TARGET' "$CORE_CMAKE"
-
       - name: Use the CI-provided JDK without Foojay auto-provisioning
         run: |
           SETTINGS="node_modules/@react-native/gradle-plugin/settings.gradle.kts"
@@ -81,16 +75,13 @@ jobs:
             sed -i '/foojay-resolver-convention/d' "$SETTINGS"
             echo "Disabled optional Foojay JDK resolver; CI already provides Java 17."
           fi
-
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
-
       - name: Build standalone release APK
         working-directory: android-app/android
         run: |
           chmod +x ./gradlew
           ./gradlew assembleRelease
-
       - name: Upload APK artifact
         uses: actions/upload-artifact@v4
         with:
