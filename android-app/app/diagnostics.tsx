@@ -6,6 +6,7 @@ import { File, Paths } from 'expo-file-system';
 import * as Sharing from 'expo-sharing';
 import { getDatabase } from '../src/garden/database';
 import { clearDiagnosticLogs, listDiagnosticLogs, recordDiagnostic } from '../src/garden/repository';
+import { useAppTheme } from '../src/garden/theme';
 
 type Log={id:number;area:string;message:string;created_at:string};
 
@@ -15,6 +16,7 @@ function getErrorType(message:string) {
 }
 
 export default function DiagnosticsScreen(){
+ const { colors } = useAppTheme();
  const [logs,setLogs]=useState<Log[]>([]);
  const [dbStatus,setDbStatus]=useState('Проверяем…');
  const [loading,setLoading]=useState(true);
@@ -46,15 +48,15 @@ export default function DiagnosticsScreen(){
   }catch(e){await recordDiagnostic('diagnostics.export',e);Alert.alert('Не удалось создать отчёт',e instanceof Error?e.message:'Попробуйте ещё раз.');}
   finally{setExporting(false);}
  };
- return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-  <Text style={styles.title}>Диагностика</Text>
-  <Text style={styles.subtitle}>Здесь сохраняются технические ошибки приложения. Личные заметки и записи огорода в журнал не попадают.</Text>
-  <View style={styles.status}><Text style={styles.statusTitle}>Проверка SQLite</Text><Text style={styles.statusBody}>{dbStatus}</Text></View>
+ return <ScrollView style={[styles.page,{backgroundColor:colors.background}]} contentContainerStyle={styles.content}>
+  <Text style={[styles.title,{color:colors.text}]}>Диагностика</Text>
+  <Text style={[styles.subtitle,{color:colors.textSecondary}]}>Здесь сохраняются технические ошибки приложения. Личные заметки и записи огорода в журнал не попадают.</Text>
+  <View style={[styles.status,{backgroundColor:colors.surfaceAlt}]}><Text style={[styles.statusTitle,{color:colors.text}]}>Проверка SQLite</Text><Text style={[styles.statusBody,{color:colors.accent}]}>{dbStatus}</Text></View>
   <Pressable style={[styles.exportButton,exporting&&styles.disabled]} disabled={exporting||loading} onPress={()=>void exportReport()}><Text style={styles.exportText}>{exporting?'Готовим отчёт…':'Экспортировать диагностический отчёт'}</Text></Pressable>
-  <Text style={styles.exportHint}>Отчёт содержит версию приложения, технические категории событий и типы ошибок. Тексты ошибок, грядки, посадки, заметки и резервные копии не экспортируются.</Text>
-  <View style={styles.row}><Text style={styles.section}>Журнал событий ({logs.length})</Text><Pressable onPress={clear}><Text style={styles.clear}>Очистить</Text></Pressable></View>
-  {loading?<Text style={styles.body}>Загружаем журнал…</Text>:logs.length===0?<View style={styles.empty}><Text style={styles.emptyTitle}>Ошибок не зарегистрировано</Text><Text style={styles.body}>Если приложение столкнётся с проблемой, техническая запись появится здесь.</Text></View>:logs.map(log=><View key={log.id} style={styles.log}><Text style={styles.logTitle}>{log.area}</Text><Text style={styles.logBody}>{log.message}</Text><Text style={styles.date}>{log.created_at}</Text></View>)}
-  <Pressable style={styles.secondary} onPress={()=>void refresh()}><Text style={styles.secondaryText}>Повторить проверку</Text></Pressable>
+  <Text style={[styles.exportHint,{color:colors.muted}]}>Отчёт содержит версию приложения, технические категории событий и типы ошибок. Тексты ошибок, грядки, посадки, заметки и резервные копии не экспортируются.</Text>
+  <View style={styles.row}><Text style={[styles.section,{color:colors.text}]}>Журнал событий ({logs.length})</Text><Pressable onPress={clear}><Text style={[styles.clear,{color:colors.danger}]}>Очистить</Text></Pressable></View>
+  {loading?<Text style={[styles.body,{color:colors.textSecondary}]}>Загружаем журнал…</Text>:logs.length===0?<View style={[styles.empty,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.emptyTitle,{color:colors.text}]}>Ошибок не зарегистрировано</Text><Text style={styles.body}>Если приложение столкнётся с проблемой, техническая запись появится здесь.</Text></View>:logs.map(log=><View key={log.id} style={[styles.log,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.logTitle,{color:colors.danger}]}>{log.area}</Text><Text style={[styles.logBody,{color:colors.text}]}>{log.message}</Text><Text style={[styles.date,{color:colors.muted}]}>{log.created_at}</Text></View>)}
+  <Pressable style={[styles.secondary,{backgroundColor:colors.surfaceAlt}]} onPress={()=>void refresh()}><Text style={[styles.secondaryText,{color:colors.accent}]}>Повторить проверку</Text></Pressable>
  </ScrollView>;
 }
 const styles=StyleSheet.create({
