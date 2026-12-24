@@ -119,9 +119,13 @@ export default function BedsScreen() {
     Alert.alert('Удалить грядку?', `Грядка «${bed.name}» и её посадки будут удалены.`, [
       { text: 'Отмена', style: 'cancel' },
       { text: 'Удалить', style: 'destructive', onPress: async () => {
-        await removeBed(bed.id);
-        if (selectedBedId === bed.id) setSelectedBedId(null);
-        await refresh();
+        try {
+          await removeBed(bed.id);
+          if (selectedBedId === bed.id) setSelectedBedId(null);
+          await refresh();
+        } catch (e) {
+          Alert.alert('Не удалось удалить грядку', e instanceof Error ? e.message : 'Попробуйте ещё раз.');
+        }
       }}
     ]);
   };
@@ -130,8 +134,12 @@ export default function BedsScreen() {
     Alert.alert('Удалить посадку?', `Удалить «${planting.crop_name}» из списка посадок?`, [
       { text: 'Отмена', style: 'cancel' },
       { text: 'Удалить', style: 'destructive', onPress: async () => {
-        await removePlanting(planting.id);
-        await refresh();
+        try {
+          await removePlanting(planting.id);
+          await refresh();
+        } catch (e) {
+          Alert.alert('Не удалось удалить посадку', e instanceof Error ? e.message : 'Попробуйте ещё раз.');
+        }
       }}
     ]);
   };
