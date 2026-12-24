@@ -1,6 +1,7 @@
 import { router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { Pressable, ScrollView, StyleSheet, Text, View } from 'react-native';
+import { useAppTheme } from '../../src/garden/theme';
 
 const items = [
   { title: 'Справочник растений', description: 'Посев, уход и сроки выращивания', icon: 'library-outline', route: '/reference' },
@@ -10,15 +11,16 @@ const items = [
 ] as const;
 
 export default function MoreScreen() {
-  return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-    <Text style={styles.title}>Ещё</Text>
-    <Text style={styles.subtitle}>Дополнительные инструменты для вашего огорода.</Text>
-    {items.map(item => <Pressable key={item.route} onPress={() => router.push(item.route)} style={({pressed}) => [styles.card, pressed && styles.pressed]}>
+  const { colors } = useAppTheme();
+  return <ScrollView style={[styles.page,{backgroundColor:colors.background}]} contentContainerStyle={styles.content}>
+    <Text style={[styles.title,{color:colors.text}]}>Ещё</Text>
+    <Text style={[styles.subtitle,{color:colors.textSecondary}]}>Дополнительные инструменты для вашего огорода.</Text>
+    {items.map(item => <Pressable key={item.route} onPress={() => router.push(item.route)} style={({pressed}) => [styles.card,{backgroundColor:colors.surface,borderColor:colors.border}, pressed && styles.pressed]}>
       <View style={styles.icon}><Ionicons name={item.icon as any} size={22} color="#477A45"/></View>
-      <View style={styles.flex}><Text style={styles.cardTitle}>{item.title}</Text><Text style={styles.body}>{item.description}</Text></View>
+      <View style={styles.flex}><Text style={[styles.cardTitle,{color:colors.text}]}>{item.title}</Text><Text style={[styles.body,{color:colors.textSecondary}]}>{item.description}</Text></View>
       <Ionicons name="chevron-forward" size={19} color="#91A28B"/>
     </Pressable>)}
-    <Text style={styles.footer}>Мой огород · локальное приложение без обязательной регистрации.</Text>
+    <Text style={[styles.footer,{color:colors.muted}]}>Мой огород · локальное приложение без обязательной регистрации.</Text>
   </ScrollView>;
 }
 const styles = StyleSheet.create({
