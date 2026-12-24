@@ -3,7 +3,7 @@ import { ScrollView, StyleSheet, Text, View, Pressable } from 'react-native';
 import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { getDatabase } from '../../src/garden/database';
-import { listGardenPlannerTasks } from '../../src/garden/repository';
+import { listGardenPlannerTasks, recordDiagnostic } from '../../src/garden/repository';
 import { buildPlantingEvents, sortGardenEvents, formatGardenDate } from '../../src/garden/calendarEngine';
 import type { Planting } from '../../src/garden/types';
 
@@ -46,7 +46,8 @@ export default function HomeScreen() {
           beds: beds?.count ?? 0, plantings: plantings.length, notes: notes?.count ?? 0,
           today: todaysTasks.map(task => ({ title: task.title, crop: [task.crop_name,task.bed_name].filter(Boolean).join(' · ') || (task.source === 'manual' ? 'Моя задача' : 'Работа по посадке'), date: task.task_date, completed: task.status === 'completed' }))
         });
-      } catch {
+      } catch (error) {
+        await recordDiagnostic('home.load', error);
         if (active) setData(current => ({ ...current, today: [] }));
       } finally { if (active) setLoading(false); }
     })();
