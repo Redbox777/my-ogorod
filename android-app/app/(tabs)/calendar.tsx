@@ -4,6 +4,7 @@ import { useFocusEffect, router } from 'expo-router';
 import { listPlantings, listCompletedGardenTasks, setGardenTaskCompleted, getGardenRemindersEnabled, setGardenRemindersEnabled, recordDiagnostic } from '../../src/garden/repository';
 import { buildPlantingEvents, formatGardenDate, sortGardenEvents, type GardenEvent } from '../../src/garden/calendarEngine';
 import { getGardenReminderPermission, requestGardenReminderPermission, sendTestGardenNotification, refreshGardenRemindersFromDatabase } from '../../src/garden/notificationService';
+import { useAppTheme } from '../../src/garden/theme';
 import type { Planting } from '../../src/garden/types';
 
 function todayLocal() {
@@ -31,6 +32,7 @@ function eventLabel(kind: GardenEvent['kind']) {
 }
 
 export default function CalendarScreen() {
+  const { colors } = useAppTheme();
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [remindersEnabled, setRemindersEnabledState] = useState(false);
@@ -137,18 +139,18 @@ export default function CalendarScreen() {
     }
   };
 
-  return <ScrollView style={styles.page} contentContainerStyle={styles.content}>
-    <Text style={styles.title}>Календарь работ</Text>
-    <Pressable onPress={() => router.push('/planner')} style={styles.moreButton}><Text style={styles.moreText}>Открыть планировщик задач →</Text></Pressable>
-    <Text style={styles.subtitle}>Сроки рассчитываются отдельно для каждой сохранённой посадки — с учётом её даты, культуры и грядки.</Text>
-    {error ? <Text style={styles.error}>{error}</Text> : null}
-    {loading ? <Text style={styles.helper}>Загружаем посадки…</Text> : null}
+  return <ScrollView style={[styles.page,{backgroundColor:colors.background}]} contentContainerStyle={styles.content}>
+    <Text style={[styles.title,{color:colors.text}]}>Календарь работ</Text>
+    <Pressable onPress={() => router.push('/planner')} style={[styles.moreButton,{backgroundColor:colors.surfaceAlt}]}><Text style={[styles.moreText,{color:colors.accent}]}>Открыть планировщик задач →</Text></Pressable>
+    <Text style={[styles.subtitle,{color:colors.textSecondary}]}>Сроки рассчитываются отдельно для каждой сохранённой посадки — с учётом её даты, культуры и грядки.</Text>
+    {error ? <Text style={[styles.error,{color:colors.danger,backgroundColor:colors.surfaceAlt}]}>{error}</Text> : null}
+    {loading ? <Text style={[styles.helper,{color:colors.muted}]}>Загружаем посадки…</Text> : null}
 
-    <View style={styles.reminderCard}>
+    <View style={[styles.reminderCard,{backgroundColor:colors.surfaceAlt}]}>
       <View style={styles.reminderHeader}>
         <View style={styles.flex}>
-          <Text style={styles.reminderTitle}>Напоминания на телефоне</Text>
-          <Text style={styles.body}>{remindersEnabled
+          <Text style={[styles.reminderTitle,{color:colors.text}]}>Напоминания на телефоне</Text>
+          <Text style={[styles.body,{color:colors.textSecondary}]}>{remindersEnabled
             ? `Включены · запланировано напоминаний: ${scheduledCount}`
             : 'Выключены. Напоминания будут приходить по задачам, которые вы выбрали в планировщике.'}</Text>
         </View>
@@ -156,46 +158,46 @@ export default function CalendarScreen() {
           <Text style={[styles.toggleText, remindersEnabled && styles.toggleTextOn]}>{remindersEnabled ? 'Вкл.' : 'Выкл.'}</Text>
         </Pressable>
       </View>
-      {remindersEnabled ? <Pressable onPress={testNotification} style={styles.testButton}>
-        <Text style={styles.testButtonText}>Отправить тестовое уведомление</Text>
+      {remindersEnabled ? <Pressable onPress={testNotification} style={[styles.testButton,{backgroundColor:colors.surface}]}>
+        <Text style={[styles.testButtonText,{color:colors.accent}]}>Отправить тестовое уведомление</Text>
       </Pressable> : null}
-      {!permissionGranted && remindersEnabled ? <Text style={styles.permissionNote}>Android не подтвердил разрешение. Проверьте настройки уведомлений приложения.</Text> : null}
+      {!permissionGranted && remindersEnabled ? <Text style={[styles.permissionNote,{color:colors.warning}]}>Android не подтвердил разрешение. Проверьте настройки уведомлений приложения.</Text> : null}
     </View>
 
-    {!loading && !error && plantings.length === 0 ? <View style={styles.card}>
-      <Text style={styles.cardTitle}>Посадок пока нет</Text>
-      <Text style={styles.body}>Добавьте культуру во вкладке «Грядки». После этого здесь появятся расчётные даты сбора и ухода.</Text>
+    {!loading && !error && plantings.length === 0 ? <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+      <Text style={[styles.cardTitle,{color:colors.text}]}>Посадок пока нет</Text>
+      <Text style={[styles.body,{color:colors.textSecondary}]}>Добавьте культуру во вкладке «Грядки». После этого здесь появятся расчётные даты сбора и ухода.</Text>
     </View> : null}
 
     {!loading && plantings.length > 0 ? <>
-      <View style={styles.summary}>
-        <Text style={styles.summaryNumber}>{events.length}</Text>
+      <View style={[styles.summary,{backgroundColor:colors.surfaceAlt}]}>
+        <Text style={[styles.summaryNumber,{color:colors.primary}]}>{events.length}</Text>
         <View style={styles.flex}>
-          <Text style={styles.summaryTitle}>Предстоящих событий</Text>
-          <Text style={styles.summaryText}>По {plantings.length} сохранённым посадкам · выполнено: {events.filter(event => completedSet.has(event.id)).length}</Text>
+          <Text style={[styles.summaryTitle,{color:colors.text}]}>Предстоящих событий</Text>
+          <Text style={[styles.summaryText,{color:colors.textSecondary}]}>По {plantings.length} сохранённым посадкам · выполнено: {events.filter(event => completedSet.has(event.id)).length}</Text>
         </View>
       </View>
-      {events.length === 0 ? <View style={styles.card}><Text style={styles.cardTitle}>Ближайших событий пока нет</Text></View> : null}
+      {events.length === 0 ? <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.cardTitle,{color:colors.text}]}>Ближайших событий пока нет</Text></View> : null}
       {visibleEvents.map(event => {
         const completed = completedSet.has(event.id);
         return <View key={event.id} style={[styles.eventCard, completed && styles.eventCompleted]}>
           <View style={styles.eventTop}>
             <Text style={[styles.eventType, { color: eventColor(event.kind) }]}>{eventLabel(event.kind)}</Text>
-            <Text style={styles.eventDate}>{formatGardenDate(event.date)}</Text>
+            <Text style={[styles.eventDate,{color:colors.accent}]}>{formatGardenDate(event.date)}</Text>
           </View>
           <Text style={[styles.cardTitle, completed && styles.completedText]}>{event.title}</Text>
-          <Text style={styles.cropLine}>{event.cropName} · {event.bedName}</Text>
-          {event.endDate ? <Text style={styles.range}>Ориентировочное окно: {formatGardenDate(event.date)} — {formatGardenDate(event.endDate)}</Text> : null}
-          <Text style={styles.body}>{event.details}</Text>
+          <Text style={[styles.cropLine,{color:colors.textSecondary}]}>{event.cropName} · {event.bedName}</Text>
+          {event.endDate ? <Text style={[styles.range,{color:colors.accent}]}>Ориентировочное окно: {formatGardenDate(event.date)} — {formatGardenDate(event.endDate)}</Text> : null}
+          <Text style={[styles.body,{color:colors.textSecondary}]}>{event.details}</Text>
           <Pressable disabled={savingTaskId === event.id} onPress={() => toggleTask(event)} style={[styles.completeButton, completed && styles.undoButton]}>
             <Text style={[styles.completeText, completed && styles.undoText]}>{savingTaskId === event.id ? 'Сохраняем…' : completed ? '✓ Выполнено · отменить' : 'Отметить выполненным'}</Text>
           </Pressable>
         </View>;
       })}
-      {events.length > 12 ? <Pressable style={styles.moreButton} onPress={() => setShowAll(value => !value)}>
-        <Text style={styles.moreText}>{showAll ? 'Свернуть список' : `Показать все события (${events.length})`}</Text>
+      {events.length > 12 ? <Pressable style={[styles.moreButton,{backgroundColor:colors.surfaceAlt}]} onPress={() => setShowAll(value => !value)}>
+        <Text style={[styles.moreText,{color:colors.accent}]}>{showAll ? 'Свернуть список' : `Показать все события (${events.length})`}</Text>
       </Pressable> : null}
-      <Text style={styles.disclaimer}>Все даты предварительные. Для культур, у которых срок указан «от всходов», календарь добавляет ориентировочный период прорастания. Погода, сорт, способ выращивания и фактические всходы могут сдвинуть сроки. Напоминания локальные — интернет для их доставки не нужен.</Text>
+      <Text style={[styles.disclaimer,{color:colors.muted}]}>Все даты предварительные. Для культур, у которых срок указан «от всходов», календарь добавляет ориентировочный период прорастания. Погода, сорт, способ выращивания и фактические всходы могут сдвинуть сроки. Напоминания локальные — интернет для их доставки не нужен.</Text>
     </> : null}
   </ScrollView>;
 }
