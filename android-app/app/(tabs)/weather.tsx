@@ -1,13 +1,15 @@
 import { StyleSheet, Text, View } from 'react-native';
+import { useAppTheme } from '../../src/garden/theme';
 
 export default function WeatherScreen() {
-  return <View style={styles.page}>
-    <Text style={styles.title}>Погода</Text>
-    <Text style={styles.subtitle}>Прогноз для вашего участка.</Text>
-    <View style={styles.card}>
-      <Text style={styles.cardTitle}>Погода ещё не подключена</Text>
-      <Text style={styles.body}>На следующем этапе подключим Open-Meteo: текущие условия, почасовой прогноз и прогноз на 7 дней.</Text>
-      <Text style={styles.note}>При отсутствии интернета приложение будет показывать последний сохранённый прогноз.</Text>
+  const { colors } = useAppTheme();
+  return <View style={[styles.page,{backgroundColor:colors.background}]}>
+    <Text style={[styles.title,{color:colors.text}]}>Погода</Text>
+    <Text style={[styles.subtitle,{color:colors.textSecondary}]}>Прогноз для вашего участка.</Text>
+    <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+      <Text style={[styles.cardTitle,{color:colors.text}]}>Погода ещё не подключена</Text>
+      <Text style={[styles.body,{color:colors.textSecondary}]}>На следующем этапе подключим Open-Meteo: текущие условия, почасовой прогноз и прогноз на 7 дней.</Text>
+      <Text style={[styles.note,{color:colors.muted}]}>При отсутствии интернета приложение будет показывать последний сохранённый прогноз.</Text>
     </View>
   </View>;
 }
