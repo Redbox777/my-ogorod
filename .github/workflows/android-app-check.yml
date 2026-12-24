@@ -87,7 +87,13 @@ jobs:
         run: |
           CORE_CMAKE="node_modules/expo-modules-core/android/CMakeLists.txt"
           if ! grep -q 'WORKLETS_STABLE_API_TARGET' "$CORE_CMAKE"; then
-            printf '\n\ntarget_compile_definitions(\n  expo-modules-worklets\n  PRIVATE\n  "WORKLETS_STABLE_API_TARGET=\\\"0.14.0\\\""<<\n)\n' >> "$CORE_CMAKE"
+            cat >> "$CORE_CMAKE" <<'CMAKE'
+          target_compile_definitions(
+            expo-modules-worklets
+            PRIVATE
+            "WORKLETS_STABLE_API_TARGET=\\"0.14.0\\""
+          )
+          CMAKE
           fi
           grep -n -A4 'WORKLETS_STABLE_API_TARGET' "$CORE_CMAKE"
       - name: Use the CI-provided JDK without Foojay auto-provisioning
@@ -106,9 +112,9 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const gradle = fs.readFileSync('android/build.gradle', 'utf8');
-          const compileSdk = gradle.match(/compileSdkVersion\\s*(?:=)?\\s*(\\d+)/)?.[1];
-          const buildTools = gradle.match(/buildToolsVersion\\s*(?:=)?\\s*["']([^"']+)["']/)?.[1];
-          const ndkVersion = gradle.match(/ndkVersion\\s*(?:=)?\\s*["']([^"']+)["']/)?.[1];
+          const compileSdk = gradle.match(/compileSdkVersion\s*(?:=)?\s*(\d+)/)?.[1];
+          const buildTools = gradle.match(/buildToolsVersion\s*(?:=)?\s*["']([^"']+)["']/)?.[1];
+          const ndkVersion = gradle.match(/ndkVersion\s*(?:=)?\s*["']([^"']+)["']/)?.[1];
           if (!compileSdk || !buildTools) {
             throw new Error('Could not read compileSdkVersion/buildToolsVersion from generated android/build.gradle');
           }
@@ -118,7 +124,7 @@ jobs:
             'platform-tools'
           ];
           if (ndkVersion) packages.push(`ndk;${ndkVersion}`);
-          fs.writeFileSync('/tmp/my-ogorod-android-sdk-packages', packages.join('\\n'));
+          fs.writeFileSync('/tmp/my-ogorod-android-sdk-packages', packages.join('\n'));
           console.log('Android SDK packages required by generated project:', packages.join(', '));
           NODE
           yes | sdkmanager --licenses
