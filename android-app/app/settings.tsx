@@ -41,7 +41,7 @@ export default function SettingsScreen() {
         throw new Error('Сервер обновлений ответил: ' + response.status);
       }
       const info = await response.json() as UpdateInfo;
-      if (!info || typeof info.version !== 'string' || !Number.isInteger(info.versionCode) || typeof info.apkUrl !== 'string') {
+      if (!info || typeof info.version !== 'string' || !Number.isInteger(info.versionCode) || typeof info.apkUrl !== 'string' || !info.apkUrl.startsWith('https://github.com/Redbox777/my-ogorod/releases/')) {
         throw new Error('Сервер вернул некорректные данные обновления.');
       }
       if (info.versionCode > appVersionCode) {
