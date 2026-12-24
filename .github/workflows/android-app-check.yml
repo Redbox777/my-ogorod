@@ -3,13 +3,13 @@ name: Android app checks and standalone APK
 concurrency:
   group: android-app-check-${{ github.ref }}
   cancel-in-progress: true
-# Android 0.7 checks
+# Android 0.8 checks
 # Run CI against the complete current branch head.
 
 on:
   workflow_dispatch:
   push:
-    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7]
+    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7, android-v0.8]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
