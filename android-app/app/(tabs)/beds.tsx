@@ -1,6 +1,6 @@
 import { useCallback, useEffect, useState } from 'react';
 import { Alert, Pressable, ScrollView, StyleSheet, Text, TextInput, View } from 'react-native';
-import { listBeds, listPlantings, listCropCatalog, removeBed, removePlanting, saveBed, savePlanting } from '../../src/garden/repository';
+import { listBeds, listPlantings, listCropCatalog, removeBed, removePlanting, saveBed, savePlanting, recordDiagnostic } from '../../src/garden/repository';
 import type { Bed, CropCatalogItem, Planting } from '../../src/garden/types';
 import { refreshGardenRemindersFromDatabase } from '../../src/garden/notificationService';
 
@@ -37,6 +37,7 @@ export default function BedsScreen() {
       setCatalog(nextCatalog);
       if (!selectedBedId && nextBeds.length) setSelectedBedId(nextBeds[0].id);
     } catch (e) {
+      await recordDiagnostic('beds.load', e);
       setError(e instanceof Error ? e.message : 'Не удалось загрузить данные.');
     } finally {
       setLoading(false);
