@@ -162,7 +162,7 @@ jobs:
           ndk;$NDK_VERSION"
           fi
 
-          printf '%s\\n' "$PACKAGES" | while IFS= read -r package; do
+          printf '%s\n' "$PACKAGES" | while IFS= read -r package; do
             [ -z "$package" ] || sdkmanager "$package"
           done
 
