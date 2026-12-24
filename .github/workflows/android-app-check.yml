@@ -1,4 +1,5 @@
 name: Android app checks and standalone APK
+# Android 0.6 functional audit
 
 on:
   workflow_dispatch:
