@@ -6,6 +6,7 @@ import { getDatabase } from '../../src/garden/database';
 import { listGardenPlannerTasks, recordDiagnostic } from '../../src/garden/repository';
 import { buildPlantingEvents, sortGardenEvents, formatGardenDate } from '../../src/garden/calendarEngine';
 import type { Planting } from '../../src/garden/types';
+import { useAppTheme } from '../../src/garden/theme';
 
 type HomeData = { name: string; beds: number; plantings: number; notes: number; today: { title: string; crop: string; date: string; completed:boolean }[] };
 
@@ -19,6 +20,7 @@ function greeting() {
 }
 
 export default function HomeScreen() {
+  const { colors } = useAppTheme();
   const [data, setData] = useState<HomeData>({ name: 'Лина', beds: 0, plantings: 0, notes: 0, today: [] });
   const [loading, setLoading] = useState(true);
 
@@ -63,7 +65,7 @@ export default function HomeScreen() {
   ] as const;
 
   return (
-    <ScrollView style={styles.page} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
+    <ScrollView style={[styles.page,{backgroundColor:colors.background}]} contentContainerStyle={styles.content} showsVerticalScrollIndicator={false}>
       <View style={styles.hero}>
         <View style={styles.heroTop}>
           <View style={styles.brand}><Ionicons name="leaf" size={17} color="#DCEBD5"/><Text style={styles.brandText}>МОЙ ОГОРОД</Text></View>
@@ -81,9 +83,9 @@ export default function HomeScreen() {
         </View>
       </View>
 
-      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>План на сегодня</Text><Pressable onPress={() => router.push('/planner')}><Text style={styles.link}>Планировщик</Text></Pressable></View>
-      <View style={styles.panel}>
-        {loading ? <Text style={styles.muted}>Загружаем ваш план…</Text> : data.today.length ? data.today.map((item, index) => (
+      <View style={styles.sectionHeader}><Text style={[styles.sectionTitle,{color:colors.text}]}>План на сегодня</Text><Pressable onPress={() => router.push('/planner')}><Text style={styles.link}>Планировщик</Text></Pressable></View>
+      <View style={[styles.panel,{backgroundColor:colors.surface,borderColor:colors.border}]}>
+        {loading ? <Text style={[styles.muted,{color:colors.textSecondary}]}>Загружаем ваш план…</Text> : data.today.length ? data.today.map((item, index) => (
           <View key={index} style={styles.taskRow}><View style={styles.taskDot}/><View style={styles.flex}><Text style={[styles.taskTitle, item.completed && styles.taskDone]}>{item.title}</Text><Text style={styles.muted}>{item.completed ? 'Выполнено · ' : ''}{item.crop}</Text></View></View>
         )) : <View style={styles.emptyState}><Ionicons name="sunny-outline" size={25} color="#73916B"/><Text style={styles.emptyTitle}>Пока нет выбранных задач</Text><Text style={styles.muted}>Откройте планировщик, выберите рекомендации календаря или добавьте своё дело.</Text><Pressable onPress={() => router.push('/planner')}><Text style={styles.link}>Открыть планировщик</Text></Pressable></View>}
       </View>
@@ -92,17 +94,17 @@ export default function HomeScreen() {
       <View style={styles.grid}>
         {quick.map(item => <Pressable key={item.title} onPress={() => router.push(item.route)} style={({pressed}) => [styles.tile, pressed && styles.pressed]}>
           <View style={styles.tileIcon}><Ionicons name={item.icon as any} size={23} color="#477A45"/></View>
-          <Text style={styles.tileTitle}>{item.title}</Text><Text style={styles.tileSub}>{item.sub}</Text>
+          <Text style={[styles.tileTitle,{color:colors.text}]}>{item.title}</Text><Text style={[styles.tileSub,{color:colors.textSecondary}]}>{item.sub}</Text>
           <Ionicons name="arrow-forward" size={16} color="#91A28B" style={styles.tileArrow}/>
         </Pressable>)}
       </View>
 
-      <Pressable onPress={() => router.push('/weather')} style={styles.weatherCard}>
+      <Pressable onPress={() => router.push('/weather')} style={[styles.weatherCard,{backgroundColor:colors.surfaceAlt}]}>
         <View style={styles.weatherIcon}><Ionicons name="cloud-outline" size={25} color="#477A45"/></View>
-        <View style={styles.flex}><Text style={styles.weatherTitle}>Погода для вашего участка</Text><Text style={styles.muted}>Открыть прогноз и условия для работ</Text></View>
+        <View style={styles.flex}><Text style={[styles.weatherTitle,{color:colors.text}]}>Погода для вашего участка</Text><Text style={styles.muted}>Открыть прогноз и условия для работ</Text></View>
         <Ionicons name="chevron-forward" size={19} color="#789074"/>
       </Pressable>
-      <Text style={styles.footer}>Ваши данные хранятся на устройстве. Интернет нужен только для онлайн-функций, например прогноза погоды.</Text>
+      <Text style={[styles.footer,{color:colors.muted}]}>Ваши данные хранятся на устройстве. Интернет нужен только для онлайн-функций, например прогноза погоды.</Text>
     </ScrollView>
   );
 }
