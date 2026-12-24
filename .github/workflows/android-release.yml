@@ -56,12 +56,12 @@ jobs:
           node <<'NODE'
           const fs = require('node:fs');
           const gradle = fs.readFileSync('android/build.gradle', 'utf8');
-          const compileLine = gradle.match(/compileSdkVersion\\s*=([^\\n]+)/)?.[1] ?? '';
-          const compileSdk = compileLine.match(/(\\d+)/)?.[1];
-          const buildToolsLine = gradle.match(/buildToolsVersion\\s*=([^\\n]+)/)?.[1] ?? '';
-          const buildTools = [...buildToolsLine.matchAll(/[\"']([^\"']+)[\"']/g)].at(-1)?.[1];
-          const ndkLine = gradle.match(/ndkVersion\\s*=([^\\n]+)/)?.[1] ?? '';
-          const ndkVersion = [...ndkLine.matchAll(/[\"']([^\"']+)[\"']/g)].at(-1)?.[1];
+          const compileLine = gradle.match(/compileSdkVersion\s*=([^\n]+)/)?.[1] ?? '';
+          const compileSdk = compileLine.match(/(\d+)/)?.[1];
+          const buildToolsLine = gradle.match(/buildToolsVersion\s*=([^\n]+)/)?.[1] ?? '';
+          const buildTools = [...buildToolsLine.matchAll(/["']([^"']+)["']/g)].at(-1)?.[1];
+          const ndkLine = gradle.match(/ndkVersion\s*=([^\n]+)/)?.[1] ?? '';
+          const ndkVersion = [...ndkLine.matchAll(/["']([^"']+)["']/g)].at(-1)?.[1];
           if (!compileSdk || !buildTools) {
             throw new Error('Could not read compileSdkVersion/buildToolsVersion from generated android/build.gradle');
           }
@@ -85,7 +85,7 @@ jobs:
         working-directory: android-app
         run: |
           cp android/app/build/outputs/apk/release/app-release.apk my-ogorod.apk
-          node -e "const fs=require('fs'); const c=require('./app.json').expo; const d={version:c.version,versionCode:c.android.versionCode,apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:fs.statSync('my-ogorod.apk').size,releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2)+'\\n')"
+          node -e "const fs=require('fs'); const c=require('./app.json').expo; const d={version:c.version,versionCode:c.android.versionCode,apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:fs.statSync('my-ogorod.apk').size,releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2))+'\\n')"
       - name: Publish GitHub Release
         working-directory: android-app
         env:
