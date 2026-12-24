@@ -102,7 +102,7 @@ jobs:
           fi
 
           yes | sdkmanager --licenses
-          printf '%s\\n' "$PACKAGES" | while IFS= read -r package; do
+          printf '%s\n' "$PACKAGES" | while IFS= read -r package; do
             [ -z "$package" ] || sdkmanager "$package"
           done
 
