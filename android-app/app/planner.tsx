@@ -28,6 +28,7 @@ function cropFor(planting:Planting) {
 
 export default function PlannerScreen() {
   const { colors, language, t } = useAppTheme();
+  const styles = createStyles(colors);
   const today=localIso();
   const [tasks,setTasks]=useState<GardenPlannerTask[]>([]);
   const [recommendations,setRecommendations]=useState<GardenEvent[]>([]);
@@ -160,24 +161,24 @@ export default function PlannerScreen() {
   </ScrollView>;
 }
 
-const styles=StyleSheet.create({
-  page:{flex:1,backgroundColor:'#F4F7F0'},content:{padding:18,paddingBottom:40,gap:12},
-  title:{fontSize:27,fontWeight:'800',color:'#263A28'},subtitle:{color:'#71806D',lineHeight:20},
-  summary:{backgroundColor:'#E8F0E3',borderRadius:16,padding:15,flexDirection:'row',alignItems:'center',gap:13},
-  count:{fontSize:31,fontWeight:'900',color:'#477A45'},flex:{flex:1},summaryTitle:{fontSize:15,fontWeight:'800',color:'#314A31'},
-  section:{fontSize:17,fontWeight:'800',color:'#263A28',marginTop:10},muted:{fontSize:12,color:'#788574',lineHeight:18},
-  card:{backgroundColor:'#FFF',borderRadius:16,padding:15,borderWidth:1,borderColor:'#E4EBE0',gap:9},
-  taskCard:{backgroundColor:'#FFF',borderRadius:16,padding:14,borderWidth:1,borderColor:'#E4EBE0',gap:10},
-  suggestion:{backgroundColor:'#FFF',borderRadius:15,padding:14,borderWidth:1,borderColor:'#E4EBE0',gap:10},
-  row:{flexDirection:'row',alignItems:'flex-start',gap:8},cardTitle:{fontSize:14,fontWeight:'800',color:'#314A31'},
-  meta:{fontSize:11,color:'#758270',marginTop:3},status:{fontSize:10,fontWeight:'800',color:'#71806D'},
-  actions:{flexDirection:'row',flexWrap:'wrap',gap:7},primaryAction:{backgroundColor:'#477A45',paddingHorizontal:12,paddingVertical:9,borderRadius:10},
-  primaryText:{color:'#FFF',fontSize:11,fontWeight:'800'},secondaryAction:{backgroundColor:'#E8F0E3',paddingHorizontal:12,paddingVertical:9,borderRadius:10,alignSelf:'flex-start'},
-  secondaryText:{color:'#3E693C',fontSize:11,fontWeight:'800'},deleteAction:{paddingHorizontal:10,paddingVertical:9},
-  deleteText:{color:'#A35C50',fontSize:11,fontWeight:'700'},doneCard:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
-  doneTitle:{color:'#7A8774',fontSize:13,textDecorationLine:'line-through'},link:{color:'#477A45',fontSize:11,fontWeight:'800'},
-  input:{backgroundColor:'#F7F9F5',borderWidth:1,borderColor:'#E3EADF',borderRadius:10,padding:12,color:'#314A31',fontSize:13},
-  multiline:{minHeight:66,textAlignVertical:'top'},addButton:{backgroundColor:'#477A45',padding:13,borderRadius:11,alignItems:'center'},
-  addText:{color:'#FFF',fontSize:12,fontWeight:'800'},date:{color:'#477A45',fontSize:11,fontWeight:'800',marginTop:5},
-  error:{backgroundColor:'#FCEDEA',color:'#A33B32',padding:10,borderRadius:10},footer:{fontSize:10,color:'#899384',lineHeight:16,textAlign:'center',marginTop:10}
-});
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) { return StyleSheet.create({
+  page:{flex:1,backgroundColor: colors.background},content:{padding:18,paddingBottom:40,gap:12},
+  title:{fontSize:27,fontWeight:'800',color: colors.text},subtitle:{color: colors.textSecondary,lineHeight:20},
+  summary:{backgroundColor: colors.surfaceAlt,borderRadius:16,padding:15,flexDirection:'row',alignItems:'center',gap:13},
+  count:{fontSize:31,fontWeight:'900',color: colors.primary},flex:{flex:1},summaryTitle:{fontSize:15,fontWeight:'800',color: colors.text},
+  section:{fontSize:17,fontWeight:'800',color: colors.text,marginTop:10},muted:{fontSize:12,color: colors.muted,lineHeight:18},
+  card:{backgroundColor: colors.surface,borderRadius:16,padding:15,borderWidth:1,borderColor: colors.border,gap:9},
+  taskCard:{backgroundColor: colors.surface,borderRadius:16,padding:14,borderWidth:1,borderColor: colors.border,gap:10},
+  suggestion:{backgroundColor: colors.surface,borderRadius:15,padding:14,borderWidth:1,borderColor: colors.border,gap:10},
+  row:{flexDirection:'row',alignItems:'flex-start',gap:8},cardTitle:{fontSize:14,fontWeight:'800',color: colors.text},
+  meta:{fontSize:11,color: colors.muted,marginTop:3},status:{fontSize:10,fontWeight:'800',color: colors.textSecondary},
+  actions:{flexDirection:'row',flexWrap:'wrap',gap:7},primaryAction:{backgroundColor: colors.primary,paddingHorizontal:12,paddingVertical:9,borderRadius:10},
+  primaryText:{color: colors.primaryText,fontSize:11,fontWeight:'800'},secondaryAction:{backgroundColor: colors.surfaceAlt,paddingHorizontal:12,paddingVertical:9,borderRadius:10,alignSelf:'flex-start'},
+  secondaryText:{color: colors.accent,fontSize:11,fontWeight:'800'},deleteAction:{paddingHorizontal:10,paddingVertical:9},
+  deleteText:{color: colors.danger,fontSize:11,fontWeight:'700'},doneCard:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},
+  doneTitle:{color: colors.muted,fontSize:13,textDecorationLine:'line-through'},link:{color: colors.primary,fontSize:11,fontWeight:'800'},
+  input:{backgroundColor: colors.input,borderWidth:1,borderColor: colors.inputBorder,borderRadius:10,padding:12,color: colors.text,fontSize:13},
+  multiline:{minHeight:66,textAlignVertical:'top'},addButton:{backgroundColor: colors.primary,padding:13,borderRadius:11,alignItems:'center'},
+  addText:{color: colors.primaryText,fontSize:12,fontWeight:'800'},date:{color: colors.primary,fontSize:11,fontWeight:'800',marginTop:5},
+  error:{backgroundColor: colors.subtle,color: colors.danger,padding:10,borderRadius:10},footer:{fontSize:10,color: colors.muted,lineHeight:16,textAlign:'center',marginTop:10}
+}); }
