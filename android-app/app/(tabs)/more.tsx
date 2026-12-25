@@ -9,6 +9,7 @@ export default function MoreScreen() {
     { title: t('reference'), description: language === 'ru' ? 'Посев, уход и сроки выращивания' : 'Sowing, care and growing times', icon: 'library-outline', route: '/reference' },
     { title: t('weather'), description: language === 'ru' ? 'Прогноз для вашего участка' : 'Forecast for your garden', icon: 'cloud-outline', route: '/weather' },
     { title: language === 'ru' ? 'Настройки и резервная копия' : 'Settings and backup', description: language === 'ru' ? 'Имя, экспорт и восстановление данных' : 'Name, export and restore data', icon: 'settings-outline', route: '/settings' },
+    { title: language === 'ru' ? 'Помощь и подсказки' : 'Help and tips', description: language === 'ru' ? 'Краткие инструкции по основным разделам' : 'Quick guides to the main sections', icon: 'help-circle-outline', route: '/help' },
     { title: t('diagnostics'), description: language === 'ru' ? 'Проверка базы и журнал технических событий' : 'Database checks and technical event log', icon: 'pulse-outline', route: '/diagnostics' }
   ] as const;
 
