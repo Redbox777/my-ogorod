@@ -11,14 +11,14 @@ const items = [
 ] as const;
 
 export default function MoreScreen() {
-  const { colors, t, language } = useAppTheme();
+  const { colors, t, language } = useAppTheme();\n  const items = [\n    { title: t('reference'), description: language === 'ru' ? 'Посев, уход и сроки выращивания' : 'Sowing, care and growing times', icon: 'library-outline', route: '/reference' },\n    { title: t('weather'), description: language === 'ru' ? 'Прогноз для вашего участка' : 'Forecast for your garden', icon: 'cloud-outline', route: '/weather' },\n    { title: language === 'ru' ? 'Настройки и резервная копия' : 'Settings and backup', description: language === 'ru' ? 'Имя, экспорт и восстановление данных' : 'Name, export and restore data', icon: 'settings-outline', route: '/settings' },\n    { title: t('diagnostics'), description: language === 'ru' ? 'Проверка базы и журнал технических событий' : 'Database checks and technical event log', icon: 'pulse-outline', route: '/diagnostics' }\n  ] as const;
   return <ScrollView style={[styles.page,{backgroundColor:colors.background}]} contentContainerStyle={styles.content}>
     <Text style={[styles.title,{color:colors.text}]}>{t('more')}</Text>
     <Text style={[styles.subtitle,{color:colors.textSecondary}]}>{language==='ru'?'Дополнительные инструменты для вашего огорода.':'Additional tools for your garden.'}</Text>
     {items.map(item => <Pressable key={item.route} onPress={() => router.push(item.route)} style={({pressed}) => [styles.card,{backgroundColor:colors.surface,borderColor:colors.border}, pressed && styles.pressed]}>
-      <View style={styles.icon}><Ionicons name={item.icon as any} size={22} color="#477A45"/></View>
+      <View style={[styles.icon,{backgroundColor:colors.surfaceAlt}]}><Ionicons name={item.icon as any} size={22} color={colors.accent}/></View>
       <View style={styles.flex}><Text style={[styles.cardTitle,{color:colors.text}]}>{item.title}</Text><Text style={[styles.body,{color:colors.textSecondary}]}>{item.description}</Text></View>
-      <Ionicons name="chevron-forward" size={19} color="#91A28B"/>
+      <Ionicons name="chevron-forward" size={19} color={colors.muted}/>
     </Pressable>)}
     <Text style={[styles.footer,{color:colors.muted}]}>{language==='ru'?'Мой огород · локальное приложение без обязательной регистрации.':'My Garden · a local app with no required account.'}</Text>
   </ScrollView>;
