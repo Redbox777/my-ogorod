@@ -155,26 +155,121 @@ export async function createGardenBackup():Promise<GardenBackup> {
   return {format:'my-ogorod-backup',schemaVersion:1,createdAt:new Date().toISOString(),
     data:{beds,crops,crop_catalog:catalog,plantings,garden_task_completions:completions,app_settings:settings,garden_notes:notes,garden_planner_tasks:plannerTasks}};
 }
+function backupObject(value: unknown, label: string): Record<string, unknown> {
+  if (!value || typeof value !== 'object' || Array.isArray(value)) {
+    throw new Error(`Некорректная запись в резервной копии: ${label}.`);
+  }
+  return value as Record<string, unknown>;
+}
+
+function backupString(row: Record<string, unknown>, key: string, label: string, nullable = false) {
+  const value = row[key];
+  if (nullable && (value === null || value === undefined)) return;
+  if (typeof value !== 'string') throw new Error(`В резервной копии поле «${label}» имеет неверный тип.`);
+}
+
+function backupInteger(row: Record<string, unknown>, key: string, label: string, nullable = false) {
+  const value = row[key];
+  if (nullable && (value === null || value === undefined)) return;
+  if (typeof value !== 'number' || !Number.isSafeInteger(value) || value < 0) {
+    throw new Error(`В резервной копии поле «${label}» имеет неверный тип.`);
+  }
+}
+
+function validateGardenBackup(input: unknown): asserts input is GardenBackup {
+  const root = backupObject(input, 'корневой объект');
+  if (root.format !== 'my-ogorod-backup' || root.schemaVersion !== 1) {
+    throw new Error('Это не резервная копия приложения «Мой огород».');
+  }
+  if (typeof root.createdAt !== 'string' || Number.isNaN(Date.parse(root.createdAt))) {
+    throw new Error('В резервной копии указана некорректная дата создания.');
+  }
+  const data = backupObject(root.data, 'раздел data');
+  const rows = (key: string) => {
+    const value = data[key];
+    if (!Array.isArray(value)) throw new Error(`В копии отсутствует раздел: ${key}`);
+    return value.map((item, index) => backupObject(item, `${key}, запись ${index + 1}`));
+  };
+  const checkStrings = (items: Record<string, unknown>[], fields: string[], table: string) =>
+    items.forEach((row, i) => fields.forEach(key => backupString(row, key, `${table}[ ${i + 1} ].${key}`)));
+  const checkNullableStrings = (items: Record<string, unknown>[], fields: string[], table: string) =>
+    items.forEach((row, i) => fields.forEach(key => backupString(row, key, `${table}[ ${i + 1} ].${key}`, true)));
+  const checkIntegers = (items: Record<string, unknown>[], fields: string[], table: string) =>
+    items.forEach((row, i) => fields.forEach(key => backupInteger(row, key, `${table}[ ${i + 1} ].${key}`)));
+  const checkNullableIntegers = (items: Record<string, unknown>[], fields: string[], table: string) =>
+    items.forEach((row, i) => fields.forEach(key => backupInteger(row, key, `${table}[ ${i + 1} ].${key}`, true)));
+
+  const beds = rows('beds');
+  checkIntegers(beds, ['id'], 'beds');
+  checkStrings(beds, ['name', 'created_at'], 'beds');
+  checkNullableStrings(beds, ['description'], 'beds');
+
+  const crops = rows('crops');
+  checkIntegers(crops, ['id'], 'crops');
+  checkStrings(crops, ['name', 'normalized_name', 'created_at'], 'crops');
+
+  const catalog = rows('crop_catalog');
+  checkIntegers(catalog, ['id'], 'crop_catalog');
+  checkStrings(catalog, ['slug', 'name', 'category', 'sowing_method', 'harvest_basis', 'sowing_depth_cm', 'plant_spacing_cm', 'row_spacing_cm', 'sunlight', 'watering', 'soil', 'harvest', 'care_notes'], 'crop_catalog');
+  checkNullableIntegers(catalog, ['days_to_harvest_min', 'days_to_harvest_max', 'repeat_sowing_days'], 'crop_catalog');
+  checkNullableStrings(catalog, ['temperature', 'diseases', 'pests', 'companions', 'rotation'], 'crop_catalog');
+
+  const plantings = rows('plantings');
+  checkIntegers(plantings, ['id', 'bed_id', 'crop_id'], 'plantings');
+  checkStrings(plantings, ['planted_on', 'created_at', 'updated_at'], 'plantings');
+  checkNullableStrings(plantings, ['variety', 'quantity', 'notes'], 'plantings');
+  checkNullableIntegers(plantings, ['crop_catalog_id'], 'plantings');
+  plantings.forEach((row, i) => {
+    if (row.planting_method !== undefined) backupString(row, 'planting_method', `plantings[ ${i + 1} ].planting_method`);
+  });
+
+  const completions = rows('garden_task_completions');
+  checkStrings(completions, ['event_id', 'event_date', 'title'], 'garden_task_completions');
+  checkIntegers(completions, ['planting_id'], 'garden_task_completions');
+  checkNullableStrings(completions, ['completed_at'], 'garden_task_completions');
+
+  const settings = rows('app_settings');
+  checkStrings(settings, ['setting_key', 'setting_value'], 'app_settings');
+
+  const notes = rows('garden_notes');
+  checkIntegers(notes, ['id'], 'garden_notes');
+  checkStrings(notes, ['title', 'created_at', 'updated_at'], 'garden_notes');
+  checkNullableStrings(notes, ['body'], 'garden_notes');
+
+  if (data.garden_planner_tasks !== undefined) {
+    const tasks = rows('garden_planner_tasks');
+    checkStrings(tasks, ['id', 'title', 'task_date'], 'garden_planner_tasks');
+    checkNullableStrings(tasks, ['event_id'], 'garden_planner_tasks');
+    checkNullableIntegers(tasks, ['planting_id'], 'garden_planner_tasks');
+    checkNullableStrings(tasks, ['description', 'crop_name', 'bed_name', 'created_at', 'updated_at'], 'garden_planner_tasks');
+    tasks.forEach((row, i) => {
+      if (row.source !== 'recommendation' && row.source !== 'manual') {
+        throw new Error(`В резервной копии запись garden_planner_tasks[ ${i + 1} ] имеет неизвестный источник.`);
+      }
+      if (row.status !== undefined && row.status !== 'planned' && row.status !== 'completed' && row.status !== 'postponed') {
+        throw new Error(`В резервной копии запись garden_planner_tasks[ ${i + 1} ] имеет неизвестный статус.`);
+      }
+    });
+  }
+}
+
 export async function restoreGardenBackup(input:unknown) {
-  if(!input || typeof input!=='object') throw new Error('Файл резервной копии имеет неверный формат.');
-  const backup=input as Partial<GardenBackup>;
-  if(backup.format!=='my-ogorod-backup'||backup.schemaVersion!==1||!backup.data) throw new Error('Это не резервная копия приложения «Мой огород».');
-  const keys=['beds','crops','crop_catalog','plantings','garden_task_completions','app_settings','garden_notes'] as const;
-  for(const key of keys) if(!Array.isArray((backup.data as any)[key])) throw new Error(`В копии отсутствует раздел: ${key}`);
+  validateGardenBackup(input);
+  const backup = input;
   const db=await getDatabase();
   await db.withTransactionAsync(async()=>{
     await db.execAsync('DELETE FROM garden_planner_tasks; DELETE FROM garden_task_completions; DELETE FROM plantings; DELETE FROM beds; DELETE FROM crops; DELETE FROM crop_catalog; DELETE FROM garden_notes; DELETE FROM app_settings;');
-    for(const row of backup.data!.beds) await db.runAsync('INSERT INTO beds (id,name,description,created_at) VALUES (?,?,?,?)',row.id,row.name,row.description??null,row.created_at);
-    for(const row of backup.data!.crops) await db.runAsync('INSERT INTO crops (id,name,normalized_name,created_at) VALUES (?,?,?,?)',row.id,row.name,row.normalized_name,row.created_at);
-    for(const row of backup.data!.crop_catalog) await db.runAsync(`INSERT INTO crop_catalog (id,slug,name,category,sowing_method,days_to_harvest_min,days_to_harvest_max,harvest_basis,sowing_depth_cm,plant_spacing_cm,row_spacing_cm,sunlight,watering,soil,harvest,repeat_sowing_days,care_notes,temperature,diseases,pests,companions,rotation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+    for(const row of backup.data.beds) await db.runAsync('INSERT INTO beds (id,name,description,created_at) VALUES (?,?,?,?)',row.id,row.name,row.description??null,row.created_at);
+    for(const row of backup.data.crops) await db.runAsync('INSERT INTO crops (id,name,normalized_name,created_at) VALUES (?,?,?,?)',row.id,row.name,row.normalized_name,row.created_at);
+    for(const row of backup.data.crop_catalog) await db.runAsync(`INSERT INTO crop_catalog (id,slug,name,category,sowing_method,days_to_harvest_min,days_to_harvest_max,harvest_basis,sowing_depth_cm,plant_spacing_cm,row_spacing_cm,sunlight,watering,soil,harvest,repeat_sowing_days,care_notes,temperature,diseases,pests,companions,rotation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
       row.id,row.slug,row.name,row.category,row.sowing_method,row.days_to_harvest_min,row.days_to_harvest_max,row.harvest_basis,row.sowing_depth_cm,row.plant_spacing_cm,row.row_spacing_cm,row.sunlight,row.watering,row.soil,row.harvest,row.repeat_sowing_days,row.care_notes,row.temperature??null,row.diseases??null,row.pests??null,row.companions??null,row.rotation??null);
-    for(const row of backup.data!.plantings) await db.runAsync(`INSERT INTO plantings (id,bed_id,crop_id,variety,planted_on,quantity,notes,created_at,updated_at,crop_catalog_id,planting_method) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
-      row.id,row.bed_id,row.crop_id,row.variety,row.planted_on,row.quantity,row.notes,row.created_at,row.updated_at,row.crop_catalog_id??null,row.planting_method??'sowing');
-    for(const row of backup.data!.garden_task_completions) await db.runAsync('INSERT INTO garden_task_completions (event_id,planting_id,event_date,title,completed_at) VALUES (?,?,?,?,?)',row.event_id,row.planting_id,row.event_date,row.title,row.completed_at);
-    for(const row of backup.data!.garden_notes) await db.runAsync('INSERT INTO garden_notes (id,title,body,created_at,updated_at) VALUES (?,?,?,?,?)',row.id,row.title,row.body,row.created_at,row.updated_at);
-    for(const row of backup.data!.app_settings) await db.runAsync('INSERT INTO app_settings (setting_key,setting_value) VALUES (?,?)',row.setting_key,row.setting_value);
+    for(const row of backup.data.plantings) await db.runAsync(`INSERT INTO plantings (id,bed_id,crop_id,variety,planted_on,quantity,notes,created_at,updated_at,crop_catalog_id,planting_method) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
+      row.id,row.bed_id,row.crop_id,row.variety??null,row.planted_on,row.quantity??null,row.notes??null,row.created_at,row.updated_at,row.crop_catalog_id??null,row.planting_method??'sowing');
+    for(const row of backup.data.garden_task_completions) await db.runAsync('INSERT INTO garden_task_completions (event_id,planting_id,event_date,title,completed_at) VALUES (?,?,?,?,?)',row.event_id,row.planting_id,row.event_date,row.title,row.completed_at??new Date().toISOString());
+    for(const row of backup.data.garden_notes) await db.runAsync('INSERT INTO garden_notes (id,title,body,created_at,updated_at) VALUES (?,?,?,?,?)',row.id,row.title,row.body??'',row.created_at,row.updated_at);
+    for(const row of backup.data.app_settings) await db.runAsync('INSERT INTO app_settings (setting_key,setting_value) VALUES (?,?)',row.setting_key,row.setting_value);
     // Previous schemaVersion 1 backups have no planner section; they remain restorable.
-    for(const row of ((backup.data as any).garden_planner_tasks ?? [])) {
+    for(const row of (backup.data.garden_planner_tasks ?? [])) {
       await db.runAsync(`INSERT INTO garden_planner_tasks
         (id,source,event_id,planting_id,title,description,crop_name,bed_name,task_date,status,created_at,updated_at)
         VALUES (?,?,?,?,?,?,?,?,?,?,?,?)`,
