@@ -17,6 +17,17 @@ function getErrorType(message: string) {
   return match?.[1] ?? 'Error';
 }
 
+function getErrorCode(message: string) {
+  const match = message.match(/(?:Code:\s*|HTTP\s+)([A-Za-z0-9_-]{2,64})/i);
+  return match?.[1] ?? null;
+}
+
+function getErrorStack(message: string) {
+  const marker = '\nStack: ';
+  const index = message.indexOf(marker);
+  return index >= 0 ? message.slice(index + marker.length, index + marker.length + 2500) : null;
+}
+
 async function runLocalAudit(): Promise<AuditResult> {
   const items: AuditItem[] = [];
   const add = (id: string, title: string, status: AuditItem['status'], detail: string) =>
@@ -155,6 +166,8 @@ export default function DiagnosticsScreen() {
         events: currentLogs.map(log => ({
           area: log.area,
           errorType: getErrorType(log.message),
+          errorCode: getErrorCode(log.message),
+          stack: getErrorStack(log.message),
           // Do not export raw exception messages: they may contain user-entered values or SQL parameters.
           createdAt: log.created_at
         }))
