@@ -9,6 +9,7 @@ const today = () => { const date = new Date(); const year = date.getFullYear(); 
 
 export default function BedsScreen() {
   const { colors } = useAppTheme();
+  const styles = createStyles(colors);
   const [beds, setBeds] = useState<Bed[]>([]);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [catalog, setCatalog] = useState<CropCatalogItem[]>([]);
@@ -256,46 +257,46 @@ export default function BedsScreen() {
   );
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F4F7F0' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) { return StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background },
   content: { padding: 18, paddingTop: 28, paddingBottom: 36, gap: 13 },
-  title: { fontSize: 27, fontWeight: '800', color: '#263A28' },
-  subtitle: { color: '#71806D', lineHeight: 20 },
+  title: { fontSize: 27, fontWeight: '800', color: colors.text },
+  subtitle: { color: colors.textSecondary, lineHeight: 20 },
   actions: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  primaryButton: { backgroundColor: '#477A45', paddingHorizontal: 15, paddingVertical: 12, borderRadius: 12 },
-  primaryButtonText: { color: '#FFF', fontWeight: '700', fontSize: 13 },
-  secondaryButton: { backgroundColor: '#E5EEDF', paddingHorizontal: 15, paddingVertical: 12, borderRadius: 12 },
-  secondaryButtonText: { color: '#365D34', fontWeight: '700', fontSize: 13 },
+  primaryButton: { backgroundColor: colors.primary, paddingHorizontal: 15, paddingVertical: 12, borderRadius: 12 },
+  primaryButtonText: { color: colors.primaryText, fontWeight: '700', fontSize: 13 },
+  secondaryButton: { backgroundColor: colors.surfaceAlt, paddingHorizontal: 15, paddingVertical: 12, borderRadius: 12 },
+  secondaryButtonText: { color: colors.accent, fontWeight: '700', fontSize: 13 },
   disabled: { opacity: 0.45 },
-  cancelButton: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, backgroundColor: '#EEF1EA' },
-  cancelText: { color: '#657260', fontWeight: '600' },
-  form: { backgroundColor: '#FFFFFF', borderRadius: 18, padding: 16, borderColor: '#DDE8D8', borderWidth: 1, gap: 11 },
-  formTitle: { color: '#314A31', fontSize: 17, fontWeight: '800' },
+  cancelButton: { paddingHorizontal: 14, paddingVertical: 12, borderRadius: 12, backgroundColor: colors.surfaceAlt },
+  cancelText: { color: colors.textSecondary, fontWeight: '600' },
+  form: { backgroundColor: colors.surface, borderRadius: 18, padding: 16, borderColor: colors.inputBorder, borderWidth: 1, gap: 11 },
+  formTitle: { color: colors.text, fontSize: 17, fontWeight: '800' },
   field: { gap: 5 },
-  label: { color: '#53664F', fontSize: 12, fontWeight: '700' },
-  input: { borderWidth: 1, borderColor: '#DDE5D8', backgroundColor: '#FBFCFA', borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: '#2D3E2C', fontSize: 14 },
-  helper: { color: '#8A9585', fontSize: 11, lineHeight: 16 },
-  error: { color: '#A33B32', backgroundColor: '#FCEDEA', padding: 10, borderRadius: 10 },
-  sectionTitle: { color: '#314A31', fontSize: 18, fontWeight: '800', marginTop: 6 },
-  card: { backgroundColor: '#FFFFFF', borderRadius: 17, padding: 15, borderColor: '#E4EBE0', borderWidth: 1, gap: 11 },
+  label: { color: colors.textSecondary, fontSize: 12, fontWeight: '700' },
+  input: { borderWidth: 1, borderColor: colors.inputBorder, backgroundColor: colors.input, borderRadius: 10, paddingHorizontal: 12, paddingVertical: 10, color: colors.text, fontSize: 14 },
+  helper: { color: colors.muted, fontSize: 11, lineHeight: 16 },
+  error: { color: colors.danger, backgroundColor: colors.subtle, padding: 10, borderRadius: 10 },
+  sectionTitle: { color: colors.text, fontSize: 18, fontWeight: '800', marginTop: 6 },
+  card: { backgroundColor: colors.surface, borderRadius: 17, padding: 15, borderColor: colors.border, borderWidth: 1, gap: 11 },
   cardHeader: { flexDirection: 'row', justifyContent: 'space-between', gap: 8 },
   flex: { flex: 1, gap: 4 },
-  cardTitle: { color: '#314A31', fontSize: 16, fontWeight: '800' },
-  body: { color: '#71806D', fontSize: 13, lineHeight: 19 },
+  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '800' },
+  body: { color: colors.textSecondary, fontSize: 13, lineHeight: 19 },
   smallActions: { flexDirection: 'row', gap: 10, alignItems: 'flex-start' },
-  actionText: { color: '#477A45', fontSize: 11, fontWeight: '700' },
-  deleteText: { color: '#B14C43', fontSize: 11, fontWeight: '700' },
-  plantingRow: { borderTopWidth: 1, borderTopColor: '#EDF1E9', paddingTop: 10, flexDirection: 'row', gap: 8 },
-  plantingName: { color: '#3D503A', fontSize: 14, fontWeight: '700' },
-  catalogOptions: { maxHeight: 180, borderWidth: 1, borderColor: '#E4EBE0', borderRadius: 10, overflow: 'hidden' },
-  catalogOption: { paddingHorizontal: 11, paddingVertical: 9, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: '#EDF1E9' },
-  catalogOptionSelected: { backgroundColor: '#477A45' },
-  catalogOptionText: { color: '#354535', fontSize: 13, fontWeight: '600' },
-  catalogOptionTextSelected: { color: '#FFFFFF' },
-  catalogCategory: { color: '#8A9585', fontSize: 11 },
+  actionText: { color: colors.primary, fontSize: 11, fontWeight: '700' },
+  deleteText: { color: colors.danger, fontSize: 11, fontWeight: '700' },
+  plantingRow: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 10, flexDirection: 'row', gap: 8 },
+  plantingName: { color: colors.text, fontSize: 14, fontWeight: '700' },
+  catalogOptions: { maxHeight: 180, borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' },
+  catalogOption: { paddingHorizontal: 11, paddingVertical: 9, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: colors.divider },
+  catalogOptionSelected: { backgroundColor: colors.primary },
+  catalogOptionText: { color: colors.text, fontSize: 13, fontWeight: '600' },
+  catalogOptionTextSelected: { color: colors.primaryText },
+  catalogCategory: { color: colors.muted, fontSize: 11 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 7 },
-  chip: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 20, backgroundColor: '#EEF2EA' },
-  chipSelected: { backgroundColor: '#477A45' },
-  chipText: { color: '#52634D', fontSize: 12, fontWeight: '600' },
-  chipTextSelected: { color: '#FFFFFF' }
-});
+  chip: { paddingHorizontal: 11, paddingVertical: 8, borderRadius: 20, backgroundColor: colors.surfaceAlt },
+  chipSelected: { backgroundColor: colors.primary },
+  chipText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  chipTextSelected: { color: colors.primaryText }
+}); }
