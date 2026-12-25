@@ -48,6 +48,13 @@
             }
           ]
         }
+      ],
+      [
+        "expo-navigation-bar",
+        {
+          "hidden": true,
+          "enforceContrast": false
+        }
       ]
     ],
     "android": {
