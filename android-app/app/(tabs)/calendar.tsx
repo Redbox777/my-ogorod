@@ -227,7 +227,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) { return
   toggleTextOn: { color: colors.primaryText },
   testButton: { backgroundColor: colors.surface, borderRadius: 10, padding: 10, alignItems: 'center' },
   testButtonText: { color: colors.primary, fontWeight: '800', fontSize: 12 },
-  permissionNote: { color: '#A35C30', fontSize: 11 },
+  permissionNote: { color: colors.warning, fontSize: 11 },
   eventCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 15, borderColor: colors.border, borderWidth: 1, gap: 6 },
   eventCompleted: { backgroundColor: colors.surfaceAlt, borderColor: colors.inputBorder },
   eventTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
