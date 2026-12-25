@@ -33,6 +33,7 @@ function eventLabel(kind: GardenEvent['kind']) {
 
 export default function CalendarScreen() {
   const { colors, language } = useAppTheme();
+  const styles = createStyles(colors);
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [remindersEnabled, setRemindersEnabledState] = useState(false);
@@ -202,44 +203,44 @@ export default function CalendarScreen() {
   </ScrollView>;
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F4F7F0' },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) { return StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background },
   content: { padding: 18, paddingTop: 28, paddingBottom: 36, gap: 12 },
-  title: { fontSize: 27, fontWeight: '800', color: '#263A28' },
-  subtitle: { color: '#71806D', lineHeight: 20 },
-  card: { backgroundColor: '#FFF', borderRadius: 17, padding: 16, borderColor: '#E7EDE3', borderWidth: 1, gap: 6 },
-  cardTitle: { color: '#314A31', fontSize: 16, fontWeight: '700' },
-  body: { color: '#71806D', lineHeight: 19, fontSize: 13 },
-  helper: { color: '#8A9585', fontSize: 12 },
-  error: { color: '#A33B32', backgroundColor: '#FCEDEA', padding: 10, borderRadius: 10 },
-  summary: { backgroundColor: '#E8F0E3', borderRadius: 16, padding: 15, flexDirection: 'row', alignItems: 'center', gap: 13 },
-  summaryNumber: { color: '#477A45', fontSize: 30, fontWeight: '900' },
-  summaryTitle: { color: '#314A31', fontWeight: '800', fontSize: 14 },
-  summaryText: { color: '#71806D', fontSize: 12, marginTop: 3 },
+  title: { fontSize: 27, fontWeight: '800', color: colors.text },
+  subtitle: { color: colors.textSecondary, lineHeight: 20 },
+  card: { backgroundColor: colors.surface, borderRadius: 17, padding: 16, borderColor: colors.border, borderWidth: 1, gap: 6 },
+  cardTitle: { color: colors.text, fontSize: 16, fontWeight: '700' },
+  body: { color: colors.textSecondary, lineHeight: 19, fontSize: 13 },
+  helper: { color: colors.muted, fontSize: 12 },
+  error: { color: colors.danger, backgroundColor: colors.subtle, padding: 10, borderRadius: 10 },
+  summary: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 15, flexDirection: 'row', alignItems: 'center', gap: 13 },
+  summaryNumber: { color: colors.primary, fontSize: 30, fontWeight: '900' },
+  summaryTitle: { color: colors.text, fontWeight: '800', fontSize: 14 },
+  summaryText: { color: colors.textSecondary, fontSize: 12, marginTop: 3 },
   flex: { flex: 1 },
-  reminderCard: { backgroundColor: '#EAF0E5', borderRadius: 16, padding: 15, gap: 10 },
+  reminderCard: { backgroundColor: colors.surfaceAlt, borderRadius: 16, padding: 15, gap: 10 },
   reminderHeader: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  reminderTitle: { color: '#314A31', fontSize: 15, fontWeight: '800', marginBottom: 4 },
-  toggle: { backgroundColor: '#D5DDCF', paddingHorizontal: 15, paddingVertical: 9, borderRadius: 20 },
-  toggleOn: { backgroundColor: '#477A45' },
-  toggleText: { color: '#52614D', fontSize: 12, fontWeight: '800' },
-  toggleTextOn: { color: '#FFF' },
-  testButton: { backgroundColor: '#FFF', borderRadius: 10, padding: 10, alignItems: 'center' },
-  testButtonText: { color: '#477A45', fontWeight: '800', fontSize: 12 },
+  reminderTitle: { color: colors.text, fontSize: 15, fontWeight: '800', marginBottom: 4 },
+  toggle: { backgroundColor: colors.border, paddingHorizontal: 15, paddingVertical: 9, borderRadius: 20 },
+  toggleOn: { backgroundColor: colors.primary },
+  toggleText: { color: colors.textSecondary, fontSize: 12, fontWeight: '800' },
+  toggleTextOn: { color: colors.primaryText },
+  testButton: { backgroundColor: colors.surface, borderRadius: 10, padding: 10, alignItems: 'center' },
+  testButtonText: { color: colors.primary, fontWeight: '800', fontSize: 12 },
   permissionNote: { color: '#A35C30', fontSize: 11 },
-  eventCard: { backgroundColor: '#FFF', borderRadius: 16, padding: 15, borderColor: '#E7EDE3', borderWidth: 1, gap: 6 },
-  eventCompleted: { backgroundColor: '#F0F3ED', borderColor: '#DDE5D8' },
+  eventCard: { backgroundColor: colors.surface, borderRadius: 16, padding: 15, borderColor: colors.border, borderWidth: 1, gap: 6 },
+  eventCompleted: { backgroundColor: colors.surfaceAlt, borderColor: colors.inputBorder },
   eventTop: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', gap: 8 },
   eventType: { fontSize: 10, fontWeight: '900', letterSpacing: 0.6 },
-  eventDate: { color: '#477A45', fontWeight: '800', fontSize: 12 },
-  cropLine: { color: '#71806D', fontSize: 12, fontWeight: '600' },
-  range: { color: '#477A45', fontSize: 12, fontWeight: '700' },
-  completedText: { color: '#78836D', textDecorationLine: 'line-through' },
-  completeButton: { backgroundColor: '#E8F0E3', borderRadius: 10, padding: 11, alignItems: 'center', marginTop: 4 },
-  completeText: { color: '#477A45', fontSize: 12, fontWeight: '800' },
-  undoButton: { backgroundColor: '#E4E8E0' },
-  undoText: { color: '#687363' },
-  moreButton: { backgroundColor: '#E5EEDF', padding: 13, borderRadius: 12, alignItems: 'center' },
-  moreText: { color: '#365D34', fontWeight: '800', fontSize: 13 },
-  disclaimer: { color: '#899384', fontSize: 11, lineHeight: 16, paddingHorizontal: 2 }
-});
+  eventDate: { color: colors.primary, fontWeight: '800', fontSize: 12 },
+  cropLine: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  range: { color: colors.primary, fontSize: 12, fontWeight: '700' },
+  completedText: { color: colors.muted, textDecorationLine: 'line-through' },
+  completeButton: { backgroundColor: colors.surfaceAlt, borderRadius: 10, padding: 11, alignItems: 'center', marginTop: 4 },
+  completeText: { color: colors.primary, fontSize: 12, fontWeight: '800' },
+  undoButton: { backgroundColor: colors.surfaceAlt },
+  undoText: { color: colors.textSecondary },
+  moreButton: { backgroundColor: colors.surfaceAlt, padding: 13, borderRadius: 12, alignItems: 'center' },
+  moreText: { color: colors.accent, fontWeight: '800', fontSize: 13 },
+  disclaimer: { color: colors.muted, fontSize: 11, lineHeight: 16, paddingHorizontal: 2 }
+}); }
