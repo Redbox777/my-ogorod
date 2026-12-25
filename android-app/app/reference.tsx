@@ -74,21 +74,21 @@ export default function ReferenceScreen() {
               <Text style={[styles.chevron,{color:colors.accent}]}>{expanded ? '−' : '+'}</Text>
             </Pressable>
             {expanded && <View style={[styles.details,{borderTopColor:colors.border}]}>
-              <Detail colors={colors} label="Как сеять" value={item.sowing_method} />
-              <Detail colors={colors} label="Глубина посева" value={item.sowing_depth_cm + ' см'} />
-              <Detail colors={colors} label="Расстояние между растениями" value={item.plant_spacing_cm + ' см'} />
-              <Detail colors={colors} label="Междурядья" value={item.row_spacing_cm + ' см'} />
-              <Detail colors={colors} label="Освещение" value={item.sunlight} />
-              <Detail colors={colors} label="Полив" value={item.watering} />
-              <Detail colors={colors} label="Почва" value={item.soil} />
-              <Detail colors={colors} label="Сбор урожая" value={item.harvest} />
-              <Detail colors={colors} label="Повторный посев" value={item.repeat_sowing_days ? `Ориентировочно каждые ${item.repeat_sowing_days} дней` : 'Не задан; зависит от культуры и сезона'} />
-              <Detail colors={colors} label="Примечания" value={item.care_notes} />
-              {item.temperature ? <Detail colors={colors} label="Температурные условия" value={item.temperature} /> : null}
-              {item.diseases ? <Detail colors={colors} label="Болезни и профилактика" value={item.diseases} /> : null}
-              {item.pests ? <Detail colors={colors} label="Вредители" value={item.pests} /> : null}
-              {item.companions ? <Detail colors={colors} label="Совместимость" value={item.companions} /> : null}
-              {item.rotation ? <Detail colors={colors} label="Севооборот" value={item.rotation} /> : null}
+              <Detail colors={colors} styles={styles} label="Как сеять" value={item.sowing_method} />
+              <Detail colors={colors} styles={styles} label="Глубина посева" value={item.sowing_depth_cm + ' см'} />
+              <Detail colors={colors} styles={styles} label="Расстояние между растениями" value={item.plant_spacing_cm + ' см'} />
+              <Detail colors={colors} styles={styles} label="Междурядья" value={item.row_spacing_cm + ' см'} />
+              <Detail colors={colors} styles={styles} label="Освещение" value={item.sunlight} />
+              <Detail colors={colors} styles={styles} label="Полив" value={item.watering} />
+              <Detail colors={colors} styles={styles} label="Почва" value={item.soil} />
+              <Detail colors={colors} styles={styles} label="Сбор урожая" value={item.harvest} />
+              <Detail colors={colors} styles={styles} label="Повторный посев" value={item.repeat_sowing_days ? `Ориентировочно каждые ${item.repeat_sowing_days} дней` : 'Не задан; зависит от культуры и сезона'} />
+              <Detail colors={colors} styles={styles} label="Примечания" value={item.care_notes} />
+              {item.temperature ? <Detail colors={colors} styles={styles} label="Температурные условия" value={item.temperature} /> : null}
+              {item.diseases ? <Detail colors={colors} styles={styles} label="Болезни и профилактика" value={item.diseases} /> : null}
+              {item.pests ? <Detail colors={colors} styles={styles} label="Вредители" value={item.pests} /> : null}
+              {item.companions ? <Detail colors={colors} styles={styles} label="Совместимость" value={item.companions} /> : null}
+              {item.rotation ? <Detail colors={colors} styles={styles} label="Севооборот" value={item.rotation} /> : null}
             </View>}
           </View>;
         })}
@@ -99,7 +99,7 @@ export default function ReferenceScreen() {
   </View>;
 }
 
-function Detail({ label, value, colors }: { label: string; value: string; colors: { text: string; textSecondary: string } }) {
+function Detail({ label, value, colors, styles }: { label: string; value: string; colors: { text: string; textSecondary: string }; styles: ReturnType<typeof createStyles> }) {
   return <View style={styles.detailRow}>
     <Text style={[styles.detailLabel,{color:colors.textSecondary}]}>{label}</Text>
     <Text style={[styles.detailValue,{color:colors.text}]}>{value}</Text>
