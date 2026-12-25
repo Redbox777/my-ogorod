@@ -32,7 +32,7 @@ function eventLabel(kind: GardenEvent['kind']) {
 }
 
 export default function CalendarScreen() {
-  const { colors } = useAppTheme();
+  const { colors, language } = useAppTheme();
   const [plantings, setPlantings] = useState<Planting[]>([]);
   const [completedIds, setCompletedIds] = useState<string[]>([]);
   const [remindersEnabled, setRemindersEnabledState] = useState(false);
@@ -154,8 +154,8 @@ export default function CalendarScreen() {
             ? `Включены · запланировано напоминаний: ${scheduledCount}`
             : 'Выключены. Напоминания будут приходить по задачам, которые вы выбрали в планировщике.'}</Text>
         </View>
-        <Pressable onPress={toggleReminders} style={[styles.toggle, remindersEnabled && styles.toggleOn]}>
-          <Text style={[styles.toggleText, remindersEnabled && styles.toggleTextOn]}>{remindersEnabled ? 'Вкл.' : 'Выкл.'}</Text>
+        <Pressable onPress={toggleReminders} style={[styles.toggle, { backgroundColor: remindersEnabled ? colors.primary : colors.surfaceAlt, borderColor: colors.border, borderWidth: 1 }]}>
+          <Text style={[styles.toggleText, { color: remindersEnabled ? colors.primaryText : colors.text }]}>{remindersEnabled ? 'Вкл.' : 'Выкл.'}</Text>
         </Pressable>
       </View>
       {remindersEnabled ? <Pressable onPress={testNotification} style={[styles.testButton,{backgroundColor:colors.surface}]}>
@@ -180,12 +180,12 @@ export default function CalendarScreen() {
       {events.length === 0 ? <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.cardTitle,{color:colors.text}]}>Ближайших событий пока нет</Text></View> : null}
       {visibleEvents.map(event => {
         const completed = completedSet.has(event.id);
-        return <View key={event.id} style={[styles.eventCard, completed && styles.eventCompleted]}>
+        return <View key={event.id} style={[styles.eventCard, { backgroundColor: colors.surface, borderColor: colors.border }, completed && styles.eventCompleted]}>
           <View style={styles.eventTop}>
             <Text style={[styles.eventType, { color: eventColor(event.kind) }]}>{eventLabel(event.kind)}</Text>
             <Text style={[styles.eventDate,{color:colors.accent}]}>{formatGardenDate(event.date)}</Text>
           </View>
-          <Text style={[styles.cardTitle, completed && styles.completedText]}>{event.title}</Text>
+          <Text style={[styles.cardTitle, { color: colors.text }, completed && { color: colors.muted }]}>{event.title}</Text>
           <Text style={[styles.cropLine,{color:colors.textSecondary}]}>{event.cropName} · {event.bedName}</Text>
           {event.endDate ? <Text style={[styles.range,{color:colors.accent}]}>Ориентировочное окно: {formatGardenDate(event.date)} — {formatGardenDate(event.endDate)}</Text> : null}
           <Text style={[styles.body,{color:colors.textSecondary}]}>{event.details}</Text>
