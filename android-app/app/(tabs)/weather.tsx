@@ -11,7 +11,7 @@ const label = (p: WeatherPlace) => [p.name, p.admin1, p.country].filter(Boolean)
 const temp = (n: number) => `${Math.round(n)}°`;
 
 export default function WeatherScreen() {
-  const { colors } = useAppTheme();
+  const { colors, language, t } = useAppTheme();
   const [query, setQuery] = useState('');
   const [places, setPlaces] = useState<WeatherPlace[]>([]);
   const [place, setPlace] = useState<WeatherPlace | null>(null);
@@ -82,15 +82,15 @@ export default function WeatherScreen() {
   }, [forecast]);
 
   return <View style={[s.page, { backgroundColor: colors.background }]}>
-    <Stack.Screen options={{ title: 'Погода', headerShown: true, headerTintColor: colors.text, headerStyle: { backgroundColor: colors.surface }, headerTitleStyle: { color: colors.text } }} />
+    <Stack.Screen options={{ title: t('weather'), headerShown: true, headerTintColor: colors.text, headerStyle: { backgroundColor: colors.surface }, headerTitleStyle: { color: colors.text } }} />
     <ScrollView contentContainerStyle={s.content} keyboardShouldPersistTaps="handled">
-      <Text style={[s.subtitle, { color: colors.textSecondary }]}>Прогноз для места, где находится ваш огород.</Text>
+      <Text style={[s.subtitle, { color: colors.textSecondary }]}>{language === 'ru' ? 'Прогноз для места, где находится ваш огород.' : 'Forecast for the place where your garden is located.'}</Text>
       <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-        <Text style={[s.heading, { color: colors.text }]}>Место прогноза</Text>
-        {place ? <Text style={[s.place, { color: colors.text }]}>{label(place)}</Text> : <Text style={[s.hint, { color: colors.textSecondary }]}>Выберите ближайший город или посёлок. GPS-доступ не требуется.</Text>}
+        <Text style={[s.heading, { color: colors.text }]}>{language === 'ru' ? 'Место прогноза' : 'Forecast location'}</Text>
+        {place ? <Text style={[s.place, { color: colors.text }]}>{label(place)}</Text> : <Text style={[s.hint, { color: colors.textSecondary }]}>{language === 'ru' ? 'Выберите ближайший город или посёлок. GPS-доступ не требуется.' : 'Choose a nearby town or city. GPS access is not required.'}</Text>}
         <View style={s.searchRow}>
-          <TextInput value={query} onChangeText={setQuery} onSubmitEditing={search} returnKeyType="search" placeholder="Например, Орёл или Нарышкино" placeholderTextColor={colors.muted} style={[s.input, { color: colors.text, backgroundColor: colors.input, borderColor: colors.inputBorder }]} />
-          <Pressable onPress={search} disabled={searching} style={[s.button, { backgroundColor: colors.primary }]}>{searching ? <ActivityIndicator color={colors.primaryText} /> : <Text style={{ color: colors.primaryText, fontWeight: '800' }}>Найти</Text>}</Pressable>
+          <TextInput value={query} onChangeText={setQuery} onSubmitEditing={search} returnKeyType="search" placeholder={language === "ru" ? "Например, Орёл или Нарышкино" : "For example, London or Amsterdam"} placeholderTextColor={colors.muted} style={[s.input, { color: colors.text, backgroundColor: colors.input, borderColor: colors.inputBorder }]} />
+          <Pressable onPress={search} disabled={searching} style={[s.button, { backgroundColor: colors.primary }]}>{searching ? <ActivityIndicator color={colors.primaryText} /> : <Text style={{ color: colors.primaryText, fontWeight: '800' }}>{language === 'ru' ? 'Найти' : 'Search'}</Text>}</Pressable>
         </View>
         {places.map(p => <Pressable key={String(p.id) + p.latitude} onPress={() => void choose(p)} style={[s.option, { borderTopColor: colors.border }]}><Text style={[s.optionText, { color: colors.text }]}>{label(p)}</Text><Text style={{ color: colors.accent, fontWeight: '800' }}>Выбрать</Text></Pressable>)}
       </View>
@@ -110,14 +110,14 @@ export default function WeatherScreen() {
           <Pressable onPress={() => place && void refresh(place)} disabled={loading} style={[s.refresh, { backgroundColor: colors.subtle }]}>{loading ? <ActivityIndicator color={colors.accent} /> : <Text style={{ color: colors.accent, fontWeight: '800' }}>↻  Обновить прогноз</Text>}</Pressable>
         </View>
         <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[s.heading, { color: colors.text }]}>Ближайшие 24 часа</Text>
+          <Text style={[s.heading, { color: colors.text }]}>{language === 'ru' ? 'Ближайшие 24 часа' : 'Next 24 hours'}</Text>
           <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={s.hours}>
             {hours.map(({ time, i }) => <View key={time} style={s.hour}><Text style={[s.small, { color: colors.textSecondary }]}>{time.slice(11, 16)}</Text><Text style={s.hourIcon}>{weatherIcon(forecast.hourly.weather_code[i])}</Text><Text style={{ color: colors.text, fontWeight: '800' }}>{temp(forecast.hourly.temperature_2m[i])}</Text><Text style={{ color: colors.accent, fontSize: 10 }}>{forecast.hourly.precipitation_probability[i]}%</Text><Text style={[s.small, { color: colors.muted }]}>{Math.round(forecast.hourly.wind_speed_10m[i])} км/ч</Text></View>)}
           </ScrollView>
           <Text style={[s.small, { color: colors.muted }]}>Вероятность осадков · скорость ветра</Text>
         </View>
         <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[s.heading, { color: colors.text }]}>Прогноз на 7 дней</Text>
+          <Text style={[s.heading, { color: colors.text }]}>{language === 'ru' ? 'Прогноз на 7 дней' : '7-day forecast'}</Text>
           {forecast.daily.time.map((day, i) => <View key={day} style={[s.day, { borderTopColor: colors.border }]}>
             <View style={{ flex: 1.3 }}><Text style={[s.dayName, { color: colors.text }]}>{i === 0 ? 'Сегодня' : formatWeatherDate(day, { weekday: 'short' })}</Text><Text style={[s.small, { color: colors.muted }]}>{formatWeatherDate(day, { day: 'numeric', month: 'short' })}</Text></View>
             <Text style={s.dayIcon}>{weatherIcon(forecast.daily.weather_code[i])}</Text>
@@ -127,7 +127,7 @@ export default function WeatherScreen() {
           <Text style={[s.small, { color: colors.muted }]}>Вероятность и количество осадков за день.</Text>
         </View>
         <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}>
-          <Text style={[s.heading, { color: colors.text }]}>Солнце и условия</Text>
+          <Text style={[s.heading, { color: colors.text }]}>{language === 'ru' ? 'Солнце и условия' : 'Sun and conditions'}</Text>
           <View style={s.metrics}>
             <Metric label="Восход" value={forecast.daily.sunrise[0]?.slice(11, 16) ?? '—'} colors={colors} />
             <Metric label="Закат" value={forecast.daily.sunset[0]?.slice(11, 16) ?? '—'} colors={colors} />
@@ -135,7 +135,7 @@ export default function WeatherScreen() {
           </View>
           <Text style={[s.hint, { color: colors.textSecondary }]}>Условия непосредственно на участке могут отличаться от прогноза.</Text>
         </View>
-      </> : !loading && !place ? <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={s.emptyIcon}>🌦️</Text><Text style={[s.heading, { color: colors.text }]}>Добавьте место для прогноза</Text><Text style={[s.hint, { color: colors.textSecondary }]}>Найдите город или посёлок рядом с огородом. Выбор сохранится на телефоне.</Text></View> : null}
+      </> : !loading && !place ? <View style={[s.card, { backgroundColor: colors.surface, borderColor: colors.border }]}><Text style={s.emptyIcon}>🌦️</Text><Text style={[s.heading, { color: colors.text }]}>{language === 'ru' ? 'Добавьте место для прогноза' : 'Add a forecast location'}</Text><Text style={[s.hint, { color: colors.textSecondary }]}>{language === 'ru' ? 'Найдите город или посёлок рядом с огородом. Выбор сохранится на телефоне.' : 'Search for a town or city near your garden. Your choice will be saved on this device.'}</Text></View> : null}
       <Text style={[s.small, { color: colors.muted, textAlign: 'center' }]}>Данные Open-Meteo. Для поиска и обновления нужен интернет; последний прогноз сохраняется для просмотра офлайн.</Text>
     </ScrollView>
   </View>;
