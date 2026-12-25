@@ -17,6 +17,7 @@ function getErrorType(message:string) {
 
 export default function DiagnosticsScreen(){
  const { colors } = useAppTheme();
+  const styles = createStyles(colors);
  const [logs,setLogs]=useState<Log[]>([]);
  const [dbStatus,setDbStatus]=useState('Проверяем…');
  const [loading,setLoading]=useState(true);
@@ -59,13 +60,13 @@ export default function DiagnosticsScreen(){
   <Pressable style={[styles.secondary,{backgroundColor:colors.surfaceAlt}]} onPress={()=>void refresh()}><Text style={[styles.secondaryText,{color:colors.accent}]}>Повторить проверку</Text></Pressable>
  </ScrollView>;
 }
-const styles=StyleSheet.create({
- page:{flex:1,backgroundColor:'#F4F7F0'},content:{padding:18,paddingTop:22,paddingBottom:35,gap:12},
- title:{fontSize:26,fontWeight:'900',color:'#263A28'},subtitle:{color:'#71806D',fontSize:12,lineHeight:19},
- status:{backgroundColor:'#E7EFE2',padding:15,borderRadius:15,gap:5},statusTitle:{color:'#314A31',fontWeight:'800'},statusBody:{color:'#477A45',fontSize:13},
- exportButton:{backgroundColor:'#477A45',padding:13,borderRadius:11,alignItems:'center'},exportText:{color:'#FFF',fontWeight:'800',fontSize:13},exportHint:{color:'#879282',fontSize:10,lineHeight:15},
- disabled:{opacity:.5},row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},section:{fontSize:16,fontWeight:'800',color:'#314A31'},clear:{color:'#B14C43',fontSize:12,fontWeight:'800'},
- empty:{backgroundColor:'#FFF',padding:18,borderRadius:15,gap:6},emptyTitle:{fontWeight:'800',color:'#314A31'},body:{color:'#71806D',fontSize:12,lineHeight:18},
- log:{backgroundColor:'#FFF',padding:13,borderRadius:13,borderWidth:1,borderColor:'#E4EBE0',gap:5},logTitle:{color:'#A14E3F',fontSize:12,fontWeight:'800'},logBody:{color:'#3E4B3B',fontSize:12},date:{color:'#929C8E',fontSize:10},
- secondary:{backgroundColor:'#E5EEDF',padding:13,borderRadius:11,alignItems:'center'},secondaryText:{color:'#365D34',fontWeight:'800'}
-});
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) { return StyleSheet.create({
+ page:{flex:1,backgroundColor: colors.background},content:{padding:18,paddingTop:22,paddingBottom:35,gap:12},
+ title:{fontSize:26,fontWeight:'900',color: colors.text},subtitle:{color: colors.textSecondary,fontSize:12,lineHeight:19},
+ status:{backgroundColor: colors.surfaceAlt,padding:15,borderRadius:15,gap:5},statusTitle:{color: colors.text,fontWeight:'800'},statusBody:{color: colors.primary,fontSize:13},
+ exportButton:{backgroundColor: colors.primary,padding:13,borderRadius:11,alignItems:'center'},exportText:{color: colors.primaryText,fontWeight:'800',fontSize:13},exportHint:{color: colors.muted,fontSize:10,lineHeight:15},
+ disabled:{opacity:.5},row:{flexDirection:'row',justifyContent:'space-between',alignItems:'center'},section:{fontSize:16,fontWeight:'800',color: colors.text},clear:{color: colors.danger,fontSize:12,fontWeight:'800'},
+ empty:{backgroundColor: colors.surface,padding:18,borderRadius:15,gap:6},emptyTitle:{fontWeight:'800',color: colors.text},body:{color: colors.textSecondary,fontSize:12,lineHeight:18},
+ log:{backgroundColor: colors.surface,padding:13,borderRadius:13,borderWidth:1,borderColor: colors.border,gap:5},logTitle:{color: colors.danger,fontSize:12,fontWeight:'800'},logBody:{color: colors.text,fontSize:12},date:{color: colors.muted,fontSize:10},
+ secondary:{backgroundColor: colors.surfaceAlt,padding:13,borderRadius:11,alignItems:'center'},secondaryText:{color: colors.accent,fontWeight:'800'}
+}); }
