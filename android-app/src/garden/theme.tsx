@@ -3,7 +3,7 @@ import { useColorScheme } from 'react-native';
 import { readAppSetting, saveAppSetting, recordDiagnostic } from './repository';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
-export type AppLanguage = 'ru' | 'en';
+export type AppLanguage = 'ru';
 
 const translations = {
   ru: {
@@ -15,15 +15,6 @@ const translations = {
     light: 'Светлая', dark: 'Тёмная', save: 'Сохранить', saved: 'Сохранено',
     backup: 'Резервная копия', update: 'Обновление приложения'
   },
-  en: {
-    home: 'Home', garden: 'Garden', calendar: 'Calendar', diary: 'Diary', more: 'More',
-    reference: 'Plant reference', weather: 'Weather', settings: 'Settings',
-    diagnostics: 'Diagnostics', planner: 'Task planner',
-    language: 'App language', russian: 'Русский', english: 'English',
-    profile: 'Profile', appearance: 'Appearance', system: 'System default',
-    light: 'Light', dark: 'Dark', save: 'Save', saved: 'Saved',
-    backup: 'Backup', update: 'App updates'
-  }
 } as const;
 
 const palettes = {
@@ -53,7 +44,6 @@ type ThemeContextValue = {
   colors: Palette;
   setMode: (mode: ThemeMode) => void;
   language: AppLanguage;
-  setLanguage: (language: AppLanguage) => void;
   t: (key: TranslationKey) => string;
 };
 
@@ -62,17 +52,14 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
   const [mode, setModeState] = useState<ThemeMode>('system');
-  const [language, setLanguageState] = useState<AppLanguage>('ru');
   const [loaded, setLoaded] = useState(false);
 
   useEffect(() => {
     Promise.all([
-      readAppSetting('theme_mode', 'system'),
-      readAppSetting('app_language', 'ru')
+      readAppSetting('theme_mode', 'system')
     ])
-      .then(([savedMode, savedLanguage]) => {
+      .then(([savedMode]) => {
         if (savedMode === 'light' || savedMode === 'dark' || savedMode === 'system') setModeState(savedMode);
-        if (savedLanguage === 'ru' || savedLanguage === 'en') setLanguageState(savedLanguage);
       })
       .catch(error => void recordDiagnostic('preferences.load', error))
       .finally(() => setLoaded(true));
@@ -83,10 +70,6 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     saveAppSetting('theme_mode', mode).catch(error => void recordDiagnostic('theme.save', error));
   }, [loaded, mode]);
 
-  useEffect(() => {
-    if (!loaded) return;
-    saveAppSetting('app_language', language).catch(error => void recordDiagnostic('language.save', error));
-  }, [loaded, language]);
 
   const isDark = mode === 'dark' || (mode === 'system' && systemScheme === 'dark');
   const value = useMemo<ThemeContextValue>(() => ({
@@ -95,9 +78,8 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     colors: isDark ? palettes.dark : palettes.light,
     setMode: setModeState,
     language,
-    setLanguage: setLanguageState,
-    t: (key: TranslationKey) => translations[language][key]
-  }), [mode, isDark, language]);
+    t: (key: TranslationKey) => translations.ru[key]
+  }), [mode, isDark]);
 
   return <ThemeContext.Provider value={value}>{children}</ThemeContext.Provider>;
 }
