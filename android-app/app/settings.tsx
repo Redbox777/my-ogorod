@@ -15,6 +15,43 @@ type GitHubRelease = { assets?: Array<{ name: string; browser_download_url: stri
 const LATEST_RELEASE_URL = 'https://api.github.com/repos/Redbox777/my-ogorod/releases/latest';
 const APK_FILE_NAME = 'my-ogorod-update.apk';
 
+const UPDATE_REQUEST_TIMEOUT_MS = 15000;
+const UPDATE_DOWNLOAD_TIMEOUT_MS = 120000;
+
+function wait(ms: number) {
+  return new Promise(resolve => setTimeout(resolve, ms));
+}
+
+async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs = UPDATE_REQUEST_TIMEOUT_MS) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (controller.signal.aborted) {
+      throw new Error('Истекло время ожидания ответа. Проверьте подключение и повторите попытку.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
+
+async function fetchWithRetry(url: string, init: RequestInit = {}, attempts = 3) {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= attempts; attempt++) {
+    try {
+      const response = await fetchWithTimeout(url, init);
+      if (response.status !== 429 && response.status < 500) return response;
+      lastError = new Error('Сервер временно недоступен: HTTP ' + response.status);
+    } catch (error) {
+      lastError = error;
+    }
+    if (attempt < attempts) await wait(800 * attempt);
+  }
+  throw lastError instanceof Error ? lastError : new Error('Не удалось связаться с сервером обновлений.');
+}
+
 function isTrustedReleaseAsset(value: unknown, expectedName: 'latest.json' | 'apk'): value is string {
   if (typeof value !== 'string') return false;
   try {
@@ -60,7 +97,7 @@ export default function SettingsScreen() {
     try {
       setCheckingUpdate(true);
       setUpdateMessage('Проверяем последний опубликованный релиз…');
-      const releaseResponse = await fetch(LATEST_RELEASE_URL, {
+      const releaseResponse = await fetchWithRetry(LATEST_RELEASE_URL, {
         headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
       });
       if (releaseResponse.status === 404) {
@@ -68,16 +105,16 @@ export default function SettingsScreen() {
         setUpdateMessage('Пока нет опубликованных релизов. Попробуйте позже.');
         return;
       }
-      if (!releaseResponse.ok) throw new Error('GitHub не ответил: ' + releaseResponse.status);
+      if (releaseResponse.status === 403) {\n        const rateLimited = releaseResponse.headers.get('x-ratelimit-remaining') === '0';\n        throw new Error(rateLimited ? 'GitHub временно ограничил частоту запросов. Подождите несколько минут и повторите проверку.' : 'GitHub отказал в доступе (HTTP 403). Проверьте доступность опубликованного релиза.');\n      }\n      if (!releaseResponse.ok) throw new Error('GitHub не ответил: HTTP ' + releaseResponse.status);
       const release = await releaseResponse.json() as GitHubRelease;
       const manifestAsset = release.assets?.find(asset => asset.name === 'latest.json');
       if (!manifestAsset?.browser_download_url || !isTrustedReleaseAsset(manifestAsset.browser_download_url, 'latest.json')) {
         throw new Error('В последнем релизе отсутствует файл latest.json. Обновление пока недоступно.');
       }
-      const manifestResponse = await fetch(manifestAsset.browser_download_url, {
+      const manifestResponse = await fetchWithRetry(manifestAsset.browser_download_url, {
         headers: { Accept: 'application/json' }
       });
-      if (!manifestResponse.ok) throw new Error('Не удалось получить описание обновления: ' + manifestResponse.status);
+      if (manifestResponse.status === 403) throw new Error('GitHub запретил чтение файла обновления (HTTP 403). Проверьте настройки доступа к релизу.');\n      if (!manifestResponse.ok) throw new Error('Не удалось получить описание обновления: HTTP ' + manifestResponse.status);
       const info = await manifestResponse.json() as UpdateInfo;
       if (!info || typeof info.version !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(info.version) ||
           !Number.isSafeInteger(info.versionCode) || info.versionCode <= 0 ||
@@ -115,12 +152,37 @@ export default function SettingsScreen() {
       if (!targetUri) throw new Error('Не удалось определить папку для загрузки.');
       const existing = await FileSystem.getInfoAsync(targetUri);
       if (existing.exists) await FileSystem.deleteAsync(targetUri, { idempotent: true });
-      const task = FileSystem.createDownloadResumable(updateInfo.apkUrl,targetUri,{},progress => {
-        const total = progress.totalBytesExpectedToWrite;
-        if (total > 0) setDownloadProgress(Math.min(100, Math.round(progress.totalBytesWritten / total * 100)));
-      });
-      const result = await task.downloadAsync();
-      if (!result?.uri) throw new Error('Загрузка не завершилась.');
+      let result: FileSystem.DownloadResult | undefined;
+      let downloadError: unknown;
+      for (let attempt = 1; attempt <= 2; attempt++) {
+        const task = FileSystem.createDownloadResumable(updateInfo.apkUrl, targetUri, {}, progress => {
+          const total = progress.totalBytesExpectedToWrite;
+          if (total > 0) setDownloadProgress(Math.min(100, Math.round(progress.totalBytesWritten / total * 100)));
+        });
+        let timeout: ReturnType<typeof setTimeout> | undefined;
+        try {
+          const downloadPromise = task.downloadAsync();
+          const timeoutPromise = new Promise<never>((_, reject) => {
+            timeout = setTimeout(() => {
+              void task.cancelAsync();
+              reject(new Error('Загрузка превысила допустимое время ожидания. Попробуйте ещё раз.'));
+            }, UPDATE_DOWNLOAD_TIMEOUT_MS);
+          });
+          result = await Promise.race([downloadPromise, timeoutPromise]) ?? undefined;
+          downloadError = undefined;
+          break;
+        } catch (error) {
+          downloadError = error;
+          if (attempt < 2) {
+            await FileSystem.deleteAsync(targetUri, { idempotent: true });
+            await wait(1000);
+          }
+        } finally {
+          if (timeout) clearTimeout(timeout);
+        }
+      }
+      if (downloadError) throw downloadError;
+      if (!result?.uri) throw new Error('Загрузка не завершилась. Повторите попытку.');
       const info = await FileSystem.getInfoAsync(result.uri);
       if (!info.exists || !info.size || info.size < 100000) throw new Error('Загруженный APK отсутствует или повреждён.');
       if (updateInfo.apkSizeBytes && info.size !== updateInfo.apkSizeBytes) {
@@ -147,8 +209,19 @@ export default function SettingsScreen() {
         flags: 1
       });
     } catch (error) {
-      await recordDiagnostic('updates.install',error);
-      Alert.alert('Не удалось открыть установщик','Проверьте, разрешена ли для приложения «Мой огород» установка неизвестных приложений в настройках Android, затем нажмите «Установить» ещё раз.');
+      await recordDiagnostic('updates.install', error);
+      Alert.alert(
+        'Не удалось открыть установщик',
+        'Android мог запретить установку APK для этого приложения. Откройте системные настройки разрешения, включите установку для «Моего огорода» и повторите.',
+        [
+          { text: 'Позже', style: 'cancel' },
+          { text: 'Открыть настройки', onPress: () => {
+            void IntentLauncher.startActivityAsync('android.settings.MANAGE_UNKNOWN_APP_SOURCES', {
+              data: 'package:ru.myogorod.app'
+            }).catch(settingsError => void recordDiagnostic('updates.permission_settings', settingsError));
+          } }
+        ]
+      );
     }
   };
 
