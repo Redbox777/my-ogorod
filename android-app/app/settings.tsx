@@ -87,7 +87,7 @@ export default function SettingsScreen() {
   const [updateInfo,setUpdateInfo]=useState<UpdateInfo|null>(null);
   const [downloadedApkUri,setDownloadedApkUri]=useState<string|null>(null);
   const [downloadProgress,setDownloadProgress]=useState(0);
-  const [updateMessage,setUpdateMessage]=useState('Проверяем наличие обновлений…');
+  const [updateMessage,setUpdateMessage]=useState('Нажмите «Проверить обновления», когда захотите проверить наличие новой версии.');
   const appVersion = Constants.expoConfig?.version ?? 'не определена';
   const appVersionCode = Constants.expoConfig?.android?.versionCode ?? 0;
 
