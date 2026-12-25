@@ -152,7 +152,7 @@ export default function SettingsScreen() {
       if (!targetUri) throw new Error('Не удалось определить папку для загрузки.');
       const existing = await FileSystem.getInfoAsync(targetUri);
       if (existing.exists) await FileSystem.deleteAsync(targetUri, { idempotent: true });
-      let result: FileSystem.DownloadResult | undefined;
+      let result: { uri: string } | undefined;
       let downloadError: unknown;
       for (let attempt = 1; attempt <= 2; attempt++) {
         const task = FileSystem.createDownloadResumable(updateInfo.apkUrl, targetUri, {}, progress => {
