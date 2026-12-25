@@ -123,6 +123,11 @@ jobs:
       - name: Prepare release files
         working-directory: android-app
         run: |
+          EXPECTED_TAG="v$(node -p "require('./app.json').expo.version")"
+          if [ "$GITHUB_REF_NAME" != "$EXPECTED_TAG" ]; then
+            echo "Release tag $GITHUB_REF_NAME does not match app version $EXPECTED_TAG"
+            exit 1
+          fi
           cp android/app/build/outputs/apk/release/app-release.apk my-ogorod.apk
           node -e "const fs=require('fs'); const c=require('./app.json').expo; const d={version:c.version,versionCode:c.android.versionCode,apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:fs.statSync('my-ogorod.apk').size,releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2))"
       - name: Publish GitHub Release
