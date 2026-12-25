@@ -3,6 +3,28 @@ import { useColorScheme } from 'react-native';
 import { readAppSetting, saveAppSetting, recordDiagnostic } from './repository';
 
 export type ThemeMode = 'system' | 'light' | 'dark';
+export type AppLanguage = 'ru' | 'en';
+
+const translations = {
+  ru: {
+    home: 'Главная', garden: 'Огород', calendar: 'Календарь', diary: 'Дневник', more: 'Ещё',
+    reference: 'Справочник растений', weather: 'Погода', settings: 'Настройки',
+    diagnostics: 'Диагностика', planner: 'Планировщик задач',
+    language: 'Язык приложения', russian: 'Русский', english: 'English',
+    profile: 'Профиль', appearance: 'Оформление', system: 'Как в системе',
+    light: 'Светлая', dark: 'Тёмная', save: 'Сохранить', saved: 'Сохранено',
+    backup: 'Резервная копия', update: 'Обновление приложения'
+  },
+  en: {
+    home: 'Home', garden: 'Garden', calendar: 'Calendar', diary: 'Diary', more: 'More',
+    reference: 'Plant reference', weather: 'Weather', settings: 'Settings',
+    diagnostics: 'Diagnostics', planner: 'Task planner',
+    language: 'App language', russian: 'Русский', english: 'English',
+    profile: 'Profile', appearance: 'Appearance', system: 'System default',
+    light: 'Light', dark: 'Dark', save: 'Save', saved: 'Saved',
+    backup: 'Backup', update: 'App updates'
+  }
+} as const;
 
 const palettes = {
   light: {
@@ -28,7 +50,7 @@ type ThemeContextValue = {
   mode: ThemeMode;
   isDark: boolean;
   colors: Palette;
-  setMode: (mode: ThemeMode) => void;
+  setMode: (mode: ThemeMode) => void;\n  language: AppLanguage;\n  setLanguage: (language: AppLanguage) => void;\n  t: (key: keyof typeof translations.ru) => string;
 };
 
 const ThemeContext = createContext<ThemeContextValue | null>(null);
@@ -36,7 +58,7 @@ const ThemeContext = createContext<ThemeContextValue | null>(null);
 export function ThemeProvider({ children }: { children: ReactNode }) {
   const systemScheme = useColorScheme();
   const [mode, setModeState] = useState<ThemeMode>('system');
-  const [loaded, setLoaded] = useState(false);
+  const [loaded, setLoaded] = useState(false);\n  const [language, setLanguageState] = useState<AppLanguage>('ru');
 
   useEffect(() => {
     readAppSetting('theme_mode', 'system')
