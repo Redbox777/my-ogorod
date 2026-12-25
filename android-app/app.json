@@ -11,6 +11,15 @@
       "expo-notifications",
       "expo-file-system",
       [
+        "expo-splash-screen",
+        {
+          "backgroundColor": "#F4F7F0",
+          "image": "./assets/icon.png",
+          "imageWidth": 104,
+          "resizeMode": "contain"
+        }
+      ],
+      [
         "expo-widgets",
         {
           "enableAndroid": true,
@@ -55,10 +64,6 @@
     "experiments": {
       "typedRoutes": true
     },
-    "icon": "./assets/icon.png",
-    "splash": {
-      "backgroundColor": "#F4F7F0",
-      "resizeMode": "contain"
-    }
+    "icon": "./assets/icon.png"
   }
 }
