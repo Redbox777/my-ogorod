@@ -45,8 +45,8 @@ export default function ReferenceScreen() {
       style={[styles.search,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]}
       autoCorrect={false}
     />
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
-      {categories.map(item => <Pressable key={item} onPress={() => setCategory(item)} style={[styles.filter,{backgroundColor:category===item?colors.primary:colors.surfaceAlt,borderColor:colors.border}, category === item && styles.filterActive]}>
+    <ScrollView horizontal style={styles.filterScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
+      {categories.map(item => <Pressable key={item} onPress={() => { setCategory(item); setExpandedId(null); }} style={[styles.filter,{backgroundColor:category===item?colors.primary:colors.surfaceAlt,borderColor:colors.border}, category === item && styles.filterActive]}>
         <Text style={[styles.filterText,{color:category===item?colors.primaryText:colors.textSecondary}, category === item && styles.filterTextActive]}>{item}</Text>
       </Pressable>)}
     </ScrollView>
@@ -108,8 +108,9 @@ const styles = StyleSheet.create({
   page: { flex: 1, backgroundColor: '#F4F7F0', paddingHorizontal: 16, paddingTop: 14 },
   intro: { color: '#667563', fontSize: 14, lineHeight: 20, marginBottom: 12 },
   search: { backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E1E9DC', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: '#263A28', fontSize: 15 },
-  filters: { gap: 8, paddingVertical: 12 },
-  filter: { backgroundColor: '#E8EEE3', borderRadius: 18, paddingHorizontal: 13, paddingVertical: 8 },
+  filterScroll: { height: 56, flexGrow: 0, flexShrink: 0 },
+  filters: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
+  filter: { height: 42, minHeight: 42, justifyContent: 'center', alignItems: 'center', backgroundColor: '#E8EEE3', borderRadius: 18, paddingHorizontal: 13 },
   filterActive: { backgroundColor: '#477A45' },
   filterText: { color: '#53634F', fontSize: 12, fontWeight: '600' },
   filterTextActive: { color: '#FFF' },
