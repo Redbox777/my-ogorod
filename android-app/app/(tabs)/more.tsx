@@ -11,16 +11,16 @@ const items = [
 ] as const;
 
 export default function MoreScreen() {
-  const { colors } = useAppTheme();
+  const { colors, t, language } = useAppTheme();
   return <ScrollView style={[styles.page,{backgroundColor:colors.background}]} contentContainerStyle={styles.content}>
-    <Text style={[styles.title,{color:colors.text}]}>Ещё</Text>
-    <Text style={[styles.subtitle,{color:colors.textSecondary}]}>Дополнительные инструменты для вашего огорода.</Text>
+    <Text style={[styles.title,{color:colors.text}]}>{t('more')}</Text>
+    <Text style={[styles.subtitle,{color:colors.textSecondary}]}>{language==='ru'?'Дополнительные инструменты для вашего огорода.':'Additional tools for your garden.'}</Text>
     {items.map(item => <Pressable key={item.route} onPress={() => router.push(item.route)} style={({pressed}) => [styles.card,{backgroundColor:colors.surface,borderColor:colors.border}, pressed && styles.pressed]}>
       <View style={styles.icon}><Ionicons name={item.icon as any} size={22} color="#477A45"/></View>
       <View style={styles.flex}><Text style={[styles.cardTitle,{color:colors.text}]}>{item.title}</Text><Text style={[styles.body,{color:colors.textSecondary}]}>{item.description}</Text></View>
       <Ionicons name="chevron-forward" size={19} color="#91A28B"/>
     </Pressable>)}
-    <Text style={[styles.footer,{color:colors.muted}]}>Мой огород · локальное приложение без обязательной регистрации.</Text>
+    <Text style={[styles.footer,{color:colors.muted}]}>{language==='ru'?'Мой огород · локальное приложение без обязательной регистрации.':'My Garden · a local app with no required account.'}</Text>
   </ScrollView>;
 }
 const styles = StyleSheet.create({
