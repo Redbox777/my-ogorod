@@ -10,6 +10,7 @@ const categoryEnglish: Record<string, string> = { 'Все': 'All', 'Бобовы
 
 export default function ReferenceScreen() {
   const { colors, language, t } = useAppTheme();
+  const styles = createStyles(colors);
   const [items, setItems] = useState<CropCatalogItem[]>([]);
   const [category, setCategory] = useState(ALL);
   const [query, setQuery] = useState('');
@@ -105,33 +106,33 @@ function Detail({ label, value, colors }: { label: string; value: string; colors
   </View>;
 }
 
-const styles = StyleSheet.create({
-  page: { flex: 1, backgroundColor: '#F4F7F0', paddingHorizontal: 16, paddingTop: 14 },
-  intro: { color: '#667563', fontSize: 14, lineHeight: 20, marginBottom: 12 },
-  search: { backgroundColor: '#FFF', borderWidth: 1, borderColor: '#E1E9DC', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: '#263A28', fontSize: 15 },
+function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) { return StyleSheet.create({
+  page: { flex: 1, backgroundColor: colors.background, paddingHorizontal: 16, paddingTop: 14 },
+  intro: { color: colors.textSecondary, fontSize: 14, lineHeight: 20, marginBottom: 12 },
+  search: { backgroundColor: colors.surface, borderWidth: 1, borderColor: '#E1E9DC', borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, color: colors.text, fontSize: 15 },
   filterScroll: { height: 56, flexGrow: 0, flexShrink: 0 },
   filters: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 6 },
   filter: { height: 42, minHeight: 42, justifyContent: 'center', alignItems: 'center', backgroundColor: '#E8EEE3', borderRadius: 18, paddingHorizontal: 13 },
-  filterActive: { backgroundColor: '#477A45' },
-  filterText: { color: '#53634F', fontSize: 12, fontWeight: '600' },
-  filterTextActive: { color: '#FFF' },
+  filterActive: { backgroundColor: colors.primary },
+  filterText: { color: colors.textSecondary, fontSize: 12, fontWeight: '600' },
+  filterTextActive: { color: colors.primaryText },
   loader: { marginTop: 40 },
-  error: { color: '#A33B32', padding: 12 },
+  error: { color: colors.danger, padding: 12 },
   list: { paddingBottom: 28, gap: 10 },
   count: { color: '#778473', fontSize: 12, marginBottom: 2 },
-  card: { backgroundColor: '#FFF', borderRadius: 15, borderWidth: 1, borderColor: '#E5EBE1', overflow: 'hidden' },
+  card: { backgroundColor: colors.surface, borderRadius: 15, borderWidth: 1, borderColor: colors.border, overflow: 'hidden' },
   cardHead: { padding: 14, flexDirection: 'row', alignItems: 'center', gap: 8 },
   cardTitleWrap: { flex: 1 },
-  cropName: { color: '#263A28', fontSize: 16, fontWeight: '800' },
+  cropName: { color: colors.text, fontSize: 16, fontWeight: '800' },
   category: { color: '#7A8975', fontSize: 11, marginTop: 3 },
   summary: { alignItems: 'flex-end', maxWidth: 130 },
-  summaryValue: { color: '#477A45', fontWeight: '700', fontSize: 12 },
-  summaryLabel: { color: '#899486', fontSize: 9, marginTop: 3, textAlign: 'right' },
-  chevron: { color: '#477A45', fontSize: 22, fontWeight: '500', width: 18, textAlign: 'center' },
-  details: { borderTopWidth: 1, borderTopColor: '#EDF1E9', paddingHorizontal: 14, paddingBottom: 12 },
+  summaryValue: { color: colors.primary, fontWeight: '700', fontSize: 12 },
+  summaryLabel: { color: colors.muted, fontSize: 9, marginTop: 3, textAlign: 'right' },
+  chevron: { color: colors.primary, fontSize: 22, fontWeight: '500', width: 18, textAlign: 'center' },
+  details: { borderTopWidth: 1, borderTopColor: colors.divider, paddingHorizontal: 14, paddingBottom: 12 },
   detailRow: { paddingTop: 10, gap: 3 },
-  detailLabel: { color: '#71806D', fontSize: 11, fontWeight: '700' },
-  detailValue: { color: '#354535', fontSize: 13, lineHeight: 19 },
+  detailLabel: { color: colors.textSecondary, fontSize: 11, fontWeight: '700' },
+  detailValue: { color: colors.text, fontSize: 13, lineHeight: 19 },
   empty: { color: '#778473', textAlign: 'center', padding: 24, lineHeight: 20 },
-  disclaimer: { color: '#899486', fontSize: 11, lineHeight: 17, paddingTop: 8, paddingBottom: 18 }
-});
+  disclaimer: { color: colors.muted, fontSize: 11, lineHeight: 17, paddingTop: 8, paddingBottom: 18 }
+}); }
