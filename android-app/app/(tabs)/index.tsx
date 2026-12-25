@@ -45,8 +45,9 @@ export default function HomeScreen() {
         ]);
         const today = todayIso();
         const todaysTasks = plannerTasks.filter(task => task.task_date === today).slice(0, 6);
+        const activeTodayTasks = plannerTasks.filter(task => task.task_date === today && task.status !== 'completed');
         GardenSummaryWidget.updateSnapshot({ bedCount: beds?.count ?? 0, plantingCount: plantings.length, noteCount: notes?.count ?? 0, language });
-        GardenTasksWidget.updateSnapshot({ taskCount: todaysTasks.length, firstTaskTitle: todaysTasks[0]?.title ?? '', language });
+        GardenTasksWidget.updateSnapshot({ taskCount: activeTodayTasks.length, firstTaskTitle: activeTodayTasks[0]?.title ?? '', language });
         if (active) setData({
           name: nameRow?.setting_value?.trim() || 'Лина',
           beds: beds?.count ?? 0, plantings: plantings.length, notes: notes?.count ?? 0,
