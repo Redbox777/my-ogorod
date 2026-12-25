@@ -82,6 +82,11 @@ export default function ReferenceScreen() {
               <Detail colors={colors} label="Сбор урожая" value={item.harvest} />
               <Detail colors={colors} label="Повторный посев" value={item.repeat_sowing_days ? `Ориентировочно каждые ${item.repeat_sowing_days} дней` : 'Не задан; зависит от культуры и сезона'} />
               <Detail colors={colors} label="Примечания" value={item.care_notes} />
+              {item.temperature ? <Detail colors={colors} label="Температурные условия" value={item.temperature} /> : null}
+              {item.diseases ? <Detail colors={colors} label="Болезни и профилактика" value={item.diseases} /> : null}
+              {item.pests ? <Detail colors={colors} label="Вредители" value={item.pests} /> : null}
+              {item.companions ? <Detail colors={colors} label="Совместимость" value={item.companions} /> : null}
+              {item.rotation ? <Detail colors={colors} label="Севооборот" value={item.rotation} /> : null}
             </View>}
           </View>;
         })}
