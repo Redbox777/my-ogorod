@@ -1,4 +1,5 @@
 import { getDatabase } from './database';
+import { refreshGardenWidgets } from './widgetService';
 import { CROP_CATALOG } from './seedCatalog';
 import type { Bed, BedInput, CropCatalogItem, Planting, PlantingInput } from './types';
 
@@ -23,8 +24,16 @@ export async function saveBed(input: BedInput, id?: number) {
   } else {
     await db.runAsync('INSERT INTO beds (name,description) VALUES (?,?)',name,clean(input.description)||null);
   }
+  void refreshGardenWidgets();
 }
-export async function removeBed(id:number) { const db=await getDatabase(); await db.withTransactionAsync(async()=>{ await db.runAsync('DELETE FROM garden_planner_tasks WHERE source=\'recommendation\' AND planting_id IN (SELECT id FROM plantings WHERE bed_id=?)',id); await db.runAsync('DELETE FROM beds WHERE id=?',id); }); }
+export async function removeBed(id:number) {
+  const db=await getDatabase();
+  await db.withTransactionAsync(async()=>{
+    await db.runAsync("DELETE FROM garden_planner_tasks WHERE source='recommendation' AND planting_id IN (SELECT id FROM plantings WHERE bed_id=?)",id);
+    await db.runAsync('DELETE FROM beds WHERE id=?',id);
+  });
+  void refreshGardenWidgets();
+}
 export async function listPlantings(): Promise<Planting[]> {
   const db=await getDatabase();
   return db.getAllAsync<Planting>(`SELECT p.*, b.name AS bed_name, c.name AS crop_name, cc.name AS catalog_name,
@@ -66,6 +75,7 @@ export async function savePlanting(input:PlantingInput,id?:number) {
     await db.runAsync('INSERT INTO plantings (bed_id,crop_id,crop_catalog_id,variety,planted_on,planting_method,quantity,notes) VALUES (?,?,?,?,?,?,?,?)',
       input.bedId,crop.id,catalogId,variety,input.plantedOn,input.plantingMethod??'sowing',quantity,notes);
   }
+  void refreshGardenWidgets();
 }
 export async function removePlanting(id:number) {
   const db=await getDatabase();
@@ -75,6 +85,7 @@ export async function removePlanting(id:number) {
     await db.runAsync('DELETE FROM plantings WHERE id=?',id);
     if(planting) await db.runAsync('DELETE FROM crops WHERE id=? AND NOT EXISTS (SELECT 1 FROM plantings WHERE crop_id=?)',planting.crop_id,planting.crop_id);
   });
+  void refreshGardenWidgets();
 }
 export async function listCropCatalog():Promise<CropCatalogItem[]> {
   const db=await getDatabase();
@@ -101,6 +112,7 @@ export async function setGardenTaskCompleted(event:{id:string;plantingId:number;
       await db.runAsync("UPDATE garden_planner_tasks SET status='planned',updated_at=datetime('now') WHERE event_id=? AND status='completed'",event.id);
     });
   }
+  void refreshGardenWidgets();
 }
 export async function getGardenRemindersEnabled():Promise<boolean> {
   const db=await getDatabase(); const row=await db.getFirstAsync<{setting_value:string}>("SELECT setting_value FROM app_settings WHERE setting_key='garden_reminders_enabled'"); return row?.setting_value==='true';
@@ -116,8 +128,13 @@ export async function saveGardenNote(title:string,body:string,id?:number) {
   const db=await getDatabase();
   if(id) await db.runAsync("UPDATE garden_notes SET title=?,body=?,updated_at=datetime('now') WHERE id=?",cleanTitle,body.trim(),id);
   else await db.runAsync('INSERT INTO garden_notes (title,body) VALUES (?,?)',cleanTitle,body.trim());
+  void refreshGardenWidgets();
 }
-export async function removeGardenNote(id:number) { const db=await getDatabase(); await db.runAsync('DELETE FROM garden_notes WHERE id=?',id); }
+export async function removeGardenNote(id:number) {
+  const db=await getDatabase();
+  await db.runAsync('DELETE FROM garden_notes WHERE id=?',id);
+  void refreshGardenWidgets();
+}
 export async function saveAppSetting(key:string,value:string) {
   const db=await getDatabase(); await db.runAsync(`INSERT INTO app_settings (setting_key,setting_value) VALUES (?,?)
     ON CONFLICT(setting_key) DO UPDATE SET setting_value=excluded.setting_value`,key,value);
@@ -296,6 +313,7 @@ export async function restoreGardenBackup(input:unknown) {
         row.created_at??new Date().toISOString(),row.updated_at??new Date().toISOString());
     }
   });
+  void refreshGardenWidgets();
 }
 
 export async function listGardenPlannerTasks():Promise<GardenPlannerTask[]> {
@@ -311,6 +329,7 @@ export async function addRecommendationToPlanner(event:{id:string;plantingId:num
     (id,source,event_id,planting_id,title,description,crop_name,bed_name,task_date,status)
     VALUES (?,'recommendation',?,?,?,?,?,?,?,'planned')`,
     id,event.id,event.plantingId,event.title,event.details,event.cropName,event.bedName,date);
+  void refreshGardenWidgets();
 }
 export async function addManualPlannerTask(title:string,date:string,description='') {
   const cleanTitle=title.trim();
@@ -321,6 +340,7 @@ export async function addManualPlannerTask(title:string,date:string,description=
   await db.runAsync(`INSERT INTO garden_planner_tasks
     (id,source,title,description,task_date,status) VALUES (?,'manual',?,?,?,'planned')`,
     id,cleanTitle,description.trim(),date);
+  void refreshGardenWidgets();
 }
 export async function updateGardenPlannerTaskStatus(id:string,status:GardenPlannerTask['status'],date?:string) {
   if(date) validateDate(date);
@@ -340,7 +360,10 @@ export async function updateGardenPlannerTaskStatus(id:string,status:GardenPlann
       }
     }
   });
+  void refreshGardenWidgets();
 }
 export async function removeGardenPlannerTask(id:string) {
-  const db=await getDatabase(); await db.runAsync('DELETE FROM garden_planner_tasks WHERE id=?',id);
+  const db=await getDatabase();
+  await db.runAsync('DELETE FROM garden_planner_tasks WHERE id=?',id);
+  void refreshGardenWidgets();
 }
