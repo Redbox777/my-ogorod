@@ -5,10 +5,10 @@ import { listCropCatalog, recordDiagnostic } from '../src/garden/repository';
 import type { CropCatalogItem } from '../src/garden/types';
 import { useAppTheme } from '../src/garden/theme';
 
-const ALL = 'Все';
+const ALL = 'Все';\nconst categoryEnglish: Record<string, string> = { 'Все': 'All', 'Бобовые': 'Legumes', 'Зелень': 'Greens', 'Капустные': 'Brassicas', 'Корнеплоды': 'Root vegetables', 'Паслёновые': 'Nightshades', 'Тыквенные': 'Cucurbits', 'Ягодные': 'Berries', 'Овощные': 'Vegetables' };
 
 export default function ReferenceScreen() {
-  const { colors } = useAppTheme();
+  const { colors, language, t } = useAppTheme();
   const [items, setItems] = useState<CropCatalogItem[]>([]);
   const [category, setCategory] = useState(ALL);
   const [query, setQuery] = useState('');
@@ -20,40 +20,40 @@ export default function ReferenceScreen() {
     let active = true;
     listCropCatalog()
       .then(data => { if (active) setItems(data); })
-      .catch(error => { void recordDiagnostic('reference.load', error); if (active) setError('Не удалось загрузить справочник. Попробуйте открыть экран ещё раз.'); })
+      .catch(error => { void recordDiagnostic('reference.load', error); if (active) setError('{language === 'ru' ? 'Не удалось загрузить справочник. Попробуйте открыть экран ещё раз.' : 'Could not load the plant reference. Please reopen this screen.'}'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
 
   const categories = useMemo(() => [ALL, ...Array.from(new Set(items.map(item => item.category)))], [items]);
   const filtered = useMemo(() => {
-    const normalized = query.trim().toLocaleLowerCase('ru-RU');
+    const normalized = query.trim().toLocaleLowerCase(language === 'ru' ? 'ru-RU' : 'en-US');
     return items.filter(item =>
       (category === ALL || item.category === category) &&
       (!normalized || item.name.toLocaleLowerCase('ru-RU').includes(normalized))
     );
-  }, [items, category, query]);
+  }, [items, category, query, language]);
 
   return <View style={[styles.page,{backgroundColor:colors.background}]}>
-    <Stack.Screen options={{ title: 'Справочник растений', headerShown: true, headerTintColor: colors.text, headerStyle: { backgroundColor: colors.surface }, headerTitleStyle:{color:colors.text} }} />
-    <Text style={[styles.intro,{color:colors.textSecondary}]}>Культуры, сроки выращивания и основные правила ухода.</Text>
+    <Stack.Screen options={{ title: t('reference'), headerShown: true, headerTintColor: colors.text, headerStyle: { backgroundColor: colors.surface }, headerTitleStyle:{color:colors.text} }} />
+    <Text style={[styles.intro,{color:colors.textSecondary}]}>{language === 'ru' ? 'Культуры, сроки выращивания и основные правила ухода.' : 'Crops, growing times and essential care guidelines.'}</Text>
     <TextInput
       value={query}
       onChangeText={setQuery}
-      placeholder="Найти культуру..."
+      placeholder={language === "ru" ? "Найти культуру..." : "Search crops..."}
       placeholderTextColor={colors.muted}
       style={[styles.search,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]}
       autoCorrect={false}
     />
     <ScrollView horizontal style={styles.filterScroll} showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filters}>
       {categories.map(item => <Pressable key={item} onPress={() => { setCategory(item); setExpandedId(null); }} style={[styles.filter,{backgroundColor:category===item?colors.primary:colors.surfaceAlt,borderColor:colors.border}, category === item && styles.filterActive]}>
-        <Text style={[styles.filterText,{color:category===item?colors.primaryText:colors.textSecondary}, category === item && styles.filterTextActive]}>{item}</Text>
+        <Text style={[styles.filterText,{color:category===item?colors.primaryText:colors.textSecondary}, category === item && styles.filterTextActive]}>{language === 'ru' ? item : (categoryEnglish[item] ?? item)}</Text>
       </Pressable>)}
     </ScrollView>
     {loading ? <ActivityIndicator color="#477A45" style={styles.loader} /> :
       error ? <Text style={[styles.error,{color:colors.danger}]}>{error}</Text> :
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
-        <Text style={[styles.count,{color:colors.muted}]}>Культур в справочнике: {filtered.length}</Text>
+        <Text style={[styles.count,{color:colors.muted}]}>{language === 'ru' ? 'Культур в справочнике:' : 'Crops in reference:'} {filtered.length}</Text>
         {filtered.map(item => {
           const expanded = expandedId === item.id;
           const range = item.days_to_harvest_min && item.days_to_harvest_max
