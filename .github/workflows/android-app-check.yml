@@ -2,7 +2,7 @@ name: Android app checks and standalone APK
 
 concurrency:
   group: android-app-check-v1.0-${{ github.ref }}
-  cancel-in-progress: false
+  cancel-in-progress: true
 # Android 1.0 stability checks
 # Run CI against the complete current branch head.
 
