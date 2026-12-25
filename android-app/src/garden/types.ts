@@ -29,11 +29,11 @@ export type CropCatalogItem = {
   harvest: string;
   repeat_sowing_days: number | null;
   care_notes: string;
-  temperature: string | null;
-  diseases: string | null;
-  pests: string | null;
-  companions: string | null;
-  rotation: string | null;
+  temperature?: string | null;
+  diseases?: string | null;
+  pests?: string | null;
+  companions?: string | null;
+  rotation?: string | null;
 };
 
 export type Planting = {
