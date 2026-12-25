@@ -20,7 +20,7 @@ function greeting() {
 }
 
 export default function HomeScreen() {
-  const { colors } = useAppTheme();
+  const { colors, language, t } = useAppTheme();
   const [data, setData] = useState<HomeData>({ name: 'Лина', beds: 0, plantings: 0, notes: 0, today: [] });
   const [loading, setLoading] = useState(true);
 
@@ -56,7 +56,7 @@ export default function HomeScreen() {
     return () => { active = false; };
   }, []));
 
-  const dateLabel = new Date().toLocaleDateString('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' });
+  const dateLabel = new Date().toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const quick = [
     { title: 'Мои грядки', sub: `${data.beds} грядок · ${data.plantings} посадок`, icon: 'leaf-outline', route: '/(tabs)/beds' },
     { title: 'Календарь', sub: 'Работы и сроки урожая', icon: 'calendar-outline', route: '/(tabs)/calendar' },
@@ -71,40 +71,40 @@ export default function HomeScreen() {
           <View style={styles.brand}><Ionicons name="leaf" size={17} color="#DCEBD5"/><Text style={styles.brandText}>МОЙ ОГОРОД</Text></View>
           <Pressable onPress={() => router.push('/settings')} style={styles.settingsButton}><Ionicons name="settings-outline" size={20} color="#FFFFFF"/></Pressable>
         </View>
-        <Text style={styles.greeting}>{greeting()},</Text>
+        <Text style={styles.greeting}>{language === 'ru' ? greeting() : (new Date().getHours() < 11 ? 'Good morning' : new Date().getHours() < 17 ? 'Good afternoon' : 'Good evening')},</Text>
         <Text style={styles.name}>{data.name}! 🌱</Text>
         <Text style={styles.date}>{dateLabel}</Text>
         <View style={styles.heroStats}>
-          <View><Text style={styles.statNumber}>{data.beds}</Text><Text style={styles.statLabel}>грядок</Text></View>
+          <View><Text style={styles.statNumber}>{data.beds}</Text><Text style={styles.statLabel}>{language === 'ru' ? 'грядок' : 'beds'}</Text></View>
           <View style={styles.statDivider}/>
-          <View><Text style={styles.statNumber}>{data.plantings}</Text><Text style={styles.statLabel}>посадок</Text></View>
+          <View><Text style={styles.statNumber}>{data.plantings}</Text><Text style={styles.statLabel}>{language === 'ru' ? 'посадок' : 'plantings'}</Text></View>
           <View style={styles.statDivider}/>
-          <View><Text style={styles.statNumber}>{data.notes}</Text><Text style={styles.statLabel}>записей</Text></View>
+          <View><Text style={styles.statNumber}>{data.notes}</Text><Text style={styles.statLabel}>{language === 'ru' ? 'записей' : 'notes'}</Text></View>
         </View>
       </View>
 
-      <View style={styles.sectionHeader}><Text style={[styles.sectionTitle,{color:colors.text}]}>План на сегодня</Text><Pressable onPress={() => router.push('/planner')}><Text style={styles.link}>Планировщик</Text></Pressable></View>
+      <View style={styles.sectionHeader}><Text style={[styles.sectionTitle,{color:colors.text}]}>{language === 'ru' ? 'План на сегодня' : 'Today’s plan'}</Text><Pressable onPress={() => router.push('/planner')}><Text style={[styles.link,{color:colors.accent}]}>{t('planner')}</Text></Pressable></View>
       <View style={[styles.panel,{backgroundColor:colors.surface,borderColor:colors.border}]}>
-        {loading ? <Text style={[styles.muted,{color:colors.textSecondary}]}>Загружаем ваш план…</Text> : data.today.length ? data.today.map((item, index) => (
-          <View key={index} style={styles.taskRow}><View style={styles.taskDot}/><View style={styles.flex}><Text style={[styles.taskTitle, item.completed && styles.taskDone]}>{item.title}</Text><Text style={styles.muted}>{item.completed ? 'Выполнено · ' : ''}{item.crop}</Text></View></View>
+        {loading ? <Text style={[styles.muted,{color:colors.textSecondary}]}>{language === 'ru' ? 'Загружаем ваш план…' : 'Loading your plan…'}</Text> : data.today.length ? data.today.map((item, index) => (
+          <View key={index} style={styles.taskRow,{borderBottomColor:colors.border}]}><View style={[styles.taskDot,{backgroundColor:colors.primary}]}/><View style={styles.flex}><Text style={[styles.taskTitle,{color:colors.text}, item.completed && {color:colors.muted,textDecorationLine:'line-through'}]}>{item.title}</Text><Text style={[styles.muted,{color:colors.textSecondary}]}>{item.completed ? (language === 'ru' ? 'Выполнено · ' : 'Completed · ') : ''}{item.crop}</Text></View></View>
         )) : <View style={styles.emptyState}><Ionicons name="sunny-outline" size={25} color="#73916B"/><Text style={styles.emptyTitle}>Пока нет выбранных задач</Text><Text style={styles.muted}>Откройте планировщик, выберите рекомендации календаря или добавьте своё дело.</Text><Pressable onPress={() => router.push('/planner')}><Text style={styles.link}>Открыть планировщик</Text></Pressable></View>}
       </View>
 
-      <View style={styles.sectionHeader}><Text style={styles.sectionTitle}>Ваш огород</Text><Text style={styles.muted}>Быстрый доступ</Text></View>
+      <View style={styles.sectionHeader}><Text style={[styles.sectionTitle,{color:colors.text}]}>{language === 'ru' ? 'Ваш огород' : 'Your garden'}</Text><Text style={[styles.muted,{color:colors.textSecondary}]}>{language === 'ru' ? 'Быстрый доступ' : 'Quick access'}</Text></View>
       <View style={styles.grid}>
-        {quick.map(item => <Pressable key={item.title} onPress={() => router.push(item.route)} style={({pressed}) => [styles.tile, pressed && styles.pressed]}>
-          <View style={styles.tileIcon}><Ionicons name={item.icon as any} size={23} color="#477A45"/></View>
+        {quick.map(item => <Pressable key={item.title} onPress={() => router.push(item.route)} style={({pressed}) => [styles.tile,{backgroundColor:colors.surface,borderColor:colors.border}, pressed && styles.pressed]}>
+          <View style={[styles.tileIcon,{backgroundColor:colors.surfaceAlt}]}><Ionicons name={item.icon as any} size={23} color={colors.accent}/></View>
           <Text style={[styles.tileTitle,{color:colors.text}]}>{item.title}</Text><Text style={[styles.tileSub,{color:colors.textSecondary}]}>{item.sub}</Text>
-          <Ionicons name="arrow-forward" size={16} color="#91A28B" style={styles.tileArrow}/>
+          <Ionicons name="arrow-forward" size={16} color={colors.muted} style={styles.tileArrow}/>
         </Pressable>)}
       </View>
 
       <Pressable onPress={() => router.push('/weather')} style={[styles.weatherCard,{backgroundColor:colors.surfaceAlt}]}>
-        <View style={styles.weatherIcon}><Ionicons name="cloud-outline" size={25} color="#477A45"/></View>
-        <View style={styles.flex}><Text style={[styles.weatherTitle,{color:colors.text}]}>Погода для вашего участка</Text><Text style={styles.muted}>Открыть прогноз и условия для работ</Text></View>
-        <Ionicons name="chevron-forward" size={19} color="#789074"/>
+        <View style={[styles.weatherIcon,{backgroundColor:colors.surface}]}><Ionicons name="cloud-outline" size={25} color="#477A45"/></View>
+        <View style={styles.flex}><Text style={[styles.weatherTitle,{color:colors.text}]}>{language === 'ru' ? 'Погода для вашего участка' : 'Weather for your garden'}</Text><Text style={[styles.muted,{color:colors.textSecondary}]}>{language === 'ru' ? 'Открыть прогноз и условия для работ' : 'Open forecast and gardening conditions'}</Text></View>
+        <Ionicons name="chevron-forward" size={19} color={colors.muted}/>
       </Pressable>
-      <Text style={[styles.footer,{color:colors.muted}]}>Ваши данные хранятся на устройстве. Интернет нужен только для онлайн-функций, например прогноза погоды.</Text>
+      <Text style={[styles.footer,{color:colors.muted}]}>{language === 'ru' ? 'Ваши данные хранятся на устройстве. Интернет нужен только для онлайн-функций, например прогноза погоды.' : 'Your data is stored on this device. Internet is only needed for online features such as the weather forecast.'}</Text>
     </ScrollView>
   );
 }
