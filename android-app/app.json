@@ -15,7 +15,7 @@
         {
           "backgroundColor": "#F1F5E9",
           "image": "./assets/icon.png",
-          "imageWidth": 104,
+          "imageWidth": 144,
           "resizeMode": "contain"
         }
       ],
