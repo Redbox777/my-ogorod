@@ -22,7 +22,7 @@ async function runLocalAudit(): Promise<AuditResult> {
   const add = (id: string, title: string, status: AuditItem['status'], detail: string) =>
     items.push({ id, title, status, detail });
 
-  let db;
+  let db: Awaited<ReturnType<typeof getDatabase>> | null = null;
   try {
     db = await getDatabase();
     const probe = await db.getFirstAsync<{ ok: number }>('SELECT 1 AS ok');
