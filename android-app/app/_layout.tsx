@@ -6,7 +6,7 @@ import { recordDiagnostic } from '../src/garden/repository';
 import { ThemeProvider, useAppTheme } from '../src/garden/theme';
 
 function AppNavigator() {
-  const { colors, isDark } = useAppTheme();
+  const { colors, isDark, t } = useAppTheme();
 
   useEffect(() => {
     try {
@@ -30,10 +30,10 @@ function AppNavigator() {
         }}
       >
         <Stack.Screen name="(tabs)" />
-        <Stack.Screen name="reference" options={{ headerShown: true, title: 'Справочник растений' }} />
-        <Stack.Screen name="settings" options={{ headerShown: true, title: 'Настройки' }} />
-        <Stack.Screen name="diagnostics" options={{ headerShown: true, title: 'Диагностика' }} />
-        <Stack.Screen name="planner" options={{ headerShown: true, title: 'Планировщик задач' }} />
+        <Stack.Screen name="reference" options={{ headerShown: true, title: t('reference') }} />
+        <Stack.Screen name="settings" options={{ headerShown: true, title: t('settings') }} />
+        <Stack.Screen name="diagnostics" options={{ headerShown: true, title: t('diagnostics') }} />
+        <Stack.Screen name="planner" options={{ headerShown: true, title: t('planner') }} />
       </Stack>
     </>
   );
