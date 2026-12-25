@@ -61,6 +61,42 @@ type ForecastResponse = {
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 
+async function requestWeather(url: string, operation: string): Promise<Response> {
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), 15000);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (response.ok) return response;
+      let reason = '';
+      try {
+        const body = await response.clone().json() as { reason?: unknown; message?: unknown };
+        const detail = body.reason ?? body.message;
+        if (typeof detail === 'string') reason = ': ' + detail.slice(0, 180);
+      } catch { /* Response body is optional diagnostic context. */ }
+      const error = new Error(operation + ' (HTTP ' + response.status + ')' + reason);
+      Object.assign(error, {
+        statusCode: response.status,
+        endpoint: url.startsWith(GEOCODING_URL) ? 'geocoding-api.open-meteo.com' : 'api.open-meteo.com'
+      });
+      if (response.status !== 429 && response.status < 500) throw error;
+      lastError = error;
+    } catch (error) {
+      const status = (error as { statusCode?: number })?.statusCode;
+      if (status !== undefined && status !== 429 && status < 500) throw error;
+      lastError = error;
+      if (controller.signal.aborted) {
+        lastError = new Error(operation + ': истекло время ожидания ответа от сервиса погоды.');
+      }
+    } finally {
+      clearTimeout(timeout);
+    }
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 700 * attempt));
+  }
+  throw lastError instanceof Error ? lastError : new Error(operation + ': сервис погоды недоступен.');
+}
+
 export async function searchWeatherPlaces(query: string): Promise<WeatherPlace[]> {
   const name = query.trim();
   if (name.length < 2) return [];
