@@ -105,7 +105,8 @@ export default function SettingsScreen() {
         setUpdateMessage('Пока нет опубликованных релизов. Попробуйте позже.');
         return;
       }
-      if (releaseResponse.status === 403) {\n        const rateLimited = releaseResponse.headers.get('x-ratelimit-remaining') === '0';\n        throw new Error(rateLimited ? 'GitHub временно ограничил частоту запросов. Подождите несколько минут и повторите проверку.' : 'GitHub отказал в доступе (HTTP 403). Проверьте доступность опубликованного релиза.');\n      }\n      if (!releaseResponse.ok) throw new Error('GitHub не ответил: HTTP ' + releaseResponse.status);
+      if (releaseResponse.status === 403) {
+        const rateLimited = releaseResponse.headers.get('x-ratelimit-remaining') === '0';\n        throw new Error(rateLimited ? 'GitHub временно ограничил частоту запросов. Подождите несколько минут и повторите проверку.' : 'GitHub отказал в доступе (HTTP 403). Проверьте доступность опубликованного релиза.');\n      }\n      if (!releaseResponse.ok) throw new Error('GitHub не ответил: HTTP ' + releaseResponse.status);
       const release = await releaseResponse.json() as GitHubRelease;
       const manifestAsset = release.assets?.find(asset => asset.name === 'latest.json');
       if (!manifestAsset?.browser_download_url || !isTrustedReleaseAsset(manifestAsset.browser_download_url, 'latest.json')) {
@@ -114,7 +115,8 @@ export default function SettingsScreen() {
       const manifestResponse = await fetchWithRetry(manifestAsset.browser_download_url, {
         headers: { Accept: 'application/json' }
       });
-      if (manifestResponse.status === 403) throw new Error('GitHub запретил чтение файла обновления (HTTP 403). Проверьте настройки доступа к релизу.');\n      if (!manifestResponse.ok) throw new Error('Не удалось получить описание обновления: HTTP ' + manifestResponse.status);
+      if (manifestResponse.status === 403) throw new Error('GitHub запретил чтение файла обновления (HTTP 403). Проверьте настройки доступа к релизу.');
+      if (!manifestResponse.ok) throw new Error('Не удалось получить описание обновления: HTTP ' + manifestResponse.status);
       const info = await manifestResponse.json() as UpdateInfo;
       if (!info || typeof info.version !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(info.version) ||
           !Number.isSafeInteger(info.versionCode) || info.versionCode <= 0 ||
