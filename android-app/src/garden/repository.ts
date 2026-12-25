@@ -127,9 +127,9 @@ export async function readAppSetting(key:string, fallback=''):Promise<string> {
 }
 function sanitizeDiagnosticText(value: string) {
   return value
-    .replace(/Bearer\\s+[A-Za-z0-9._~+\\/-]+=*/gi, 'Bearer [REDACTED]')
-    .replace(/((?:access[_-]?token|refresh[_-]?token|password|passwd|secret|api[_-]?key)\\s*[:=]\\s*)["']?[^\\s,;"']+/gi, '$1[REDACTED]')
-    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[EMAIL]')
+    .replace(/Bearer\s+[A-Za-z0-9._~+\/-]+=*/gi, 'Bearer [REDACTED]')
+    .replace(/((?:access[_-]?token|refresh[_-]?token|password|passwd|secret|api[_-]?key)\s*[:=]\s*)["']?[^\s,;"']+/gi, '$1[REDACTED]')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\.[A-Z]{2,}/gi, '[EMAIL]')
     .slice(0, 5000);
 }
 
@@ -140,8 +140,8 @@ export async function recordDiagnostic(area:string,error:unknown) {
     if (error instanceof Error) {
       const details = error as Error & { code?: unknown; status?: unknown; statusCode?: unknown };
       const code = details.code ?? details.statusCode ?? details.status;
-      const codeText = code === undefined ? '' : `\\nCode: ${String(code).slice(0,120)}`;
-      const stack = error.stack ? `\\nStack: ${error.stack.slice(0,2500)}` : '';
+      const codeText = code === undefined ? '' : `\nCode: ${String(code).slice(0,120)}`;
+      const stack = error.stack ? `\nStack: ${error.stack.slice(0,2500)}` : '';
       message = sanitizeDiagnosticText(`${error.name}: ${error.message}${codeText}${stack}`);
     } else {
       message = sanitizeDiagnosticText(String(error));
