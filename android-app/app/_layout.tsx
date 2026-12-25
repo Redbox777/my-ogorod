@@ -1,5 +1,6 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
+import { Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationBar } from 'expo-navigation-bar';
 import { configureGardenNotifications } from '../src/garden/notificationService';
@@ -43,4 +44,23 @@ function AppNavigator() {
 
 export default function RootLayout() {
   return <ThemeProvider><AppNavigator /></ThemeProvider>;
+}
+
+
+export function ErrorBoundary({ error, retry }: { error: Error; retry: () => void }) {
+  useEffect(() => {
+    void recordDiagnostic('app.route_error_boundary', error);
+  }, [error]);
+
+  return (
+    <View style={{ flex: 1, backgroundColor: '#F4F7F0', padding: 24, justifyContent: 'center', gap: 14 }}>
+      <Text style={{ color: '#263A28', fontSize: 22, fontWeight: '900' }}>Не удалось открыть этот экран</Text>
+      <Text style={{ color: '#526451', fontSize: 13, lineHeight: 20 }}>
+        Ошибка сохранена в журнале диагностики, если база данных доступна. Можно попробовать открыть экран ещё раз.
+      </Text>
+      <Pressable onPress={retry} style={{ backgroundColor: '#477A45', padding: 14, borderRadius: 12, alignItems: 'center' }}>
+        <Text style={{ color: '#FFFFFF', fontWeight: '800' }}>Повторить</Text>
+      </Pressable>
+    </View>
+  );
 }
