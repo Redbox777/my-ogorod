@@ -5,7 +5,8 @@ import { listCropCatalog, recordDiagnostic } from '../src/garden/repository';
 import type { CropCatalogItem } from '../src/garden/types';
 import { useAppTheme } from '../src/garden/theme';
 
-const ALL = 'Все';\nconst categoryEnglish: Record<string, string> = { 'Все': 'All', 'Бобовые': 'Legumes', 'Зелень': 'Greens', 'Капустные': 'Brassicas', 'Корнеплоды': 'Root vegetables', 'Паслёновые': 'Nightshades', 'Тыквенные': 'Cucurbits', 'Ягодные': 'Berries', 'Овощные': 'Vegetables' };
+const ALL = 'Все';
+const categoryEnglish: Record<string, string> = { 'Все': 'All', 'Бобовые': 'Legumes', 'Зелень': 'Greens', 'Капустные': 'Brassicas', 'Корнеплоды': 'Root vegetables', 'Паслёновые': 'Nightshades', 'Тыквенные': 'Cucurbits', 'Ягодные': 'Berries', 'Овощные': 'Vegetables' };
 
 export default function ReferenceScreen() {
   const { colors, language, t } = useAppTheme();
