@@ -11,7 +11,7 @@ const tabs = [
 ] as const;
 
 export default function TabLayout() {
-  const { colors } = useAppTheme();
+  const { colors, t } = useAppTheme();
   return (
     <Tabs
       screenOptions={{
@@ -37,7 +37,7 @@ export default function TabLayout() {
           key={tab.name}
           name={tab.name}
           options={{
-            title: tab.title,
+            title: t(tab.titleKey),
             tabBarIcon: ({ color, size, focused }) => (
               <Ionicons name={tab.icon as any} color={String(color)} size={focused ? size + 2 : size} />
             )
