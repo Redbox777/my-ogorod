@@ -79,8 +79,8 @@ export async function removePlanting(id:number) {
 export async function listCropCatalog():Promise<CropCatalogItem[]> {
   const db=await getDatabase();
   await db.withTransactionAsync(async()=>{ for(const c of CROP_CATALOG) await db.runAsync(`INSERT OR IGNORE INTO crop_catalog
-    (slug,name,category,sowing_method,days_to_harvest_min,days_to_harvest_max,harvest_basis,sowing_depth_cm,plant_spacing_cm,row_spacing_cm,sunlight,watering,soil,harvest,repeat_sowing_days,care_notes)
-    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,c.slug,c.name,c.category,c.sowing_method,c.days_to_harvest_min,c.days_to_harvest_max,c.harvest_basis,c.sowing_depth_cm,c.plant_spacing_cm,c.row_spacing_cm,c.sunlight,c.watering,c.soil,c.harvest,c.repeat_sowing_days,c.care_notes); });
+    (slug,name,category,sowing_method,days_to_harvest_min,days_to_harvest_max,harvest_basis,sowing_depth_cm,plant_spacing_cm,row_spacing_cm,sunlight,watering,soil,harvest,repeat_sowing_days,care_notes,temperature,diseases,pests,companions,rotation)
+    VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,c.slug,c.name,c.category,c.sowing_method,c.days_to_harvest_min,c.days_to_harvest_max,c.harvest_basis,c.sowing_depth_cm,c.plant_spacing_cm,c.row_spacing_cm,c.sunlight,c.watering,c.soil,c.harvest,c.repeat_sowing_days,c.care_notes,c.temperature??null,c.diseases??null,c.pests??null,c.companions??null,c.rotation??null); });
   return db.getAllAsync<CropCatalogItem>('SELECT * FROM crop_catalog ORDER BY category COLLATE NOCASE,name COLLATE NOCASE');
 }
 export async function listCompletedGardenTasks():Promise<string[]> {
@@ -166,8 +166,8 @@ export async function restoreGardenBackup(input:unknown) {
     await db.execAsync('DELETE FROM garden_planner_tasks; DELETE FROM garden_task_completions; DELETE FROM plantings; DELETE FROM beds; DELETE FROM crops; DELETE FROM crop_catalog; DELETE FROM garden_notes; DELETE FROM app_settings;');
     for(const row of backup.data!.beds) await db.runAsync('INSERT INTO beds (id,name,description,created_at) VALUES (?,?,?,?)',row.id,row.name,row.description??null,row.created_at);
     for(const row of backup.data!.crops) await db.runAsync('INSERT INTO crops (id,name,normalized_name,created_at) VALUES (?,?,?,?)',row.id,row.name,row.normalized_name,row.created_at);
-    for(const row of backup.data!.crop_catalog) await db.runAsync(`INSERT INTO crop_catalog (id,slug,name,category,sowing_method,days_to_harvest_min,days_to_harvest_max,harvest_basis,sowing_depth_cm,plant_spacing_cm,row_spacing_cm,sunlight,watering,soil,harvest,repeat_sowing_days,care_notes) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
-      row.id,row.slug,row.name,row.category,row.sowing_method,row.days_to_harvest_min,row.days_to_harvest_max,row.harvest_basis,row.sowing_depth_cm,row.plant_spacing_cm,row.row_spacing_cm,row.sunlight,row.watering,row.soil,row.harvest,row.repeat_sowing_days,row.care_notes);
+    for(const row of backup.data!.crop_catalog) await db.runAsync(`INSERT INTO crop_catalog (id,slug,name,category,sowing_method,days_to_harvest_min,days_to_harvest_max,harvest_basis,sowing_depth_cm,plant_spacing_cm,row_spacing_cm,sunlight,watering,soil,harvest,repeat_sowing_days,care_notes,temperature,diseases,pests,companions,rotation) VALUES (?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?,?)`,
+      row.id,row.slug,row.name,row.category,row.sowing_method,row.days_to_harvest_min,row.days_to_harvest_max,row.harvest_basis,row.sowing_depth_cm,row.plant_spacing_cm,row.row_spacing_cm,row.sunlight,row.watering,row.soil,row.harvest,row.repeat_sowing_days,row.care_notes,row.temperature??null,row.diseases??null,row.pests??null,row.companions??null,row.rotation??null);
     for(const row of backup.data!.plantings) await db.runAsync(`INSERT INTO plantings (id,bed_id,crop_id,variety,planted_on,quantity,notes,created_at,updated_at,crop_catalog_id,planting_method) VALUES (?,?,?,?,?,?,?,?,?,?,?)`,
       row.id,row.bed_id,row.crop_id,row.variety,row.planted_on,row.quantity,row.notes,row.created_at,row.updated_at,row.crop_catalog_id??null,row.planting_method??'sowing');
     for(const row of backup.data!.garden_task_completions) await db.runAsync('INSERT INTO garden_task_completions (event_id,planting_id,event_date,title,completed_at) VALUES (?,?,?,?,?)',row.event_id,row.planting_id,row.event_date,row.title,row.completed_at);
