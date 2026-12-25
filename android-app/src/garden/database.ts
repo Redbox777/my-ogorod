@@ -40,7 +40,14 @@ async function openDatabase() {
       created_at TEXT NOT NULL DEFAULT (datetime('now'))
     );
   `);
-  // Schema v8: add detailed agronomy fields without rebuilding existing user data.\n  const catalogColumns = await database.getAllAsync<{name:string}>('PRAGMA table_info(crop_catalog)');\n  const catalogColumnNames = new Set(catalogColumns.map(column => column.name));\n  for (const column of ['temperature', 'diseases', 'pests', 'companions', 'rotation']) {\n    if (!catalogColumnNames.has(column)) await database.execAsync(`ALTER TABLE crop_catalog ADD COLUMN ${column} TEXT;`);\n  }\n\n  const columns = await database.getAllAsync<{name:string}>('PRAGMA table_info(plantings)');
+  // Schema v8: add detailed agronomy fields without rebuilding existing user data.
+  const catalogColumns = await database.getAllAsync<{name:string}>('PRAGMA table_info(crop_catalog)');
+  const catalogColumnNames = new Set(catalogColumns.map(column => column.name));
+  for (const column of ['temperature', 'diseases', 'pests', 'companions', 'rotation']) {
+    if (!catalogColumnNames.has(column)) await database.execAsync(`ALTER TABLE crop_catalog ADD COLUMN ${column} TEXT;`);
+  }
+
+  const columns = await database.getAllAsync<{name:string}>('PRAGMA table_info(plantings)');
   if (!columns.some(column => column.name === 'crop_catalog_id')) {
     await database.execAsync('ALTER TABLE plantings ADD COLUMN crop_catalog_id INTEGER REFERENCES crop_catalog(id) ON DELETE SET NULL;');
   }
