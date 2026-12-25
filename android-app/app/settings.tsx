@@ -29,8 +29,8 @@ function isTrustedReleaseAsset(value: unknown, expectedName: 'latest.json' | 'ap
       parts[1] === 'Redbox777' &&
       parts[2] === 'my-ogorod' &&
       parts[3] === 'releases' &&
-      parts[4] === 'download' &&
-      !!parts[5] &&
+      ((parts[4] === 'download' && !!parts[5]) ||
+        (parts[4] === 'latest' && parts[5] === 'download')) &&
       (expectedName === 'latest.json'
         ? fileName === 'latest.json'
         : /^[A-Za-z0-9._-]+\.apk$/i.test(fileName));
