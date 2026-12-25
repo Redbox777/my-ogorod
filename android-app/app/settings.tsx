@@ -10,13 +10,13 @@ import { useAppTheme, type ThemeMode } from '../src/garden/theme';
 import { createGardenBackup, readAppSetting, restoreGardenBackup, saveAppSetting, recordDiagnostic } from '../src/garden/repository';
 import { refreshGardenRemindersFromDatabase } from '../src/garden/notificationService';
 
-type UpdateInfo = { version: string; versionCode: number; apkUrl: string; apkSizeBytes?: number; releaseNotes?: string };
+type UpdateInfo = { version: string; versionCode: number; apkUrl: string; apkSizeBytes?: number; apkSha256: string; releaseNotes?: string };
 type GitHubRelease = { assets?: Array<{ name: string; browser_download_url: string }> };
 const LATEST_RELEASE_URL = 'https://api.github.com/repos/Redbox777/my-ogorod/releases/latest';
 const APK_FILE_NAME = 'my-ogorod-update.apk';
 
 const UPDATE_REQUEST_TIMEOUT_MS = 15000;
-const UPDATE_DOWNLOAD_TIMEOUT_MS = 120000;
+const UPDATE_DOWNLOAD_TIMEOUT_MS = 20 * 60 * 1000;
 
 function wait(ms: number) {
   return new Promise(resolve => setTimeout(resolve, ms));
@@ -124,6 +124,7 @@ export default function SettingsScreen() {
       if (!info || typeof info.version !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(info.version) ||
           !Number.isSafeInteger(info.versionCode) || info.versionCode <= 0 ||
           !isTrustedReleaseAsset(info.apkUrl, 'apk') ||
+          typeof info.apkSha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(info.apkSha256) ||
           (info.apkSizeBytes !== undefined && (!Number.isSafeInteger(info.apkSizeBytes) || info.apkSizeBytes < 100000))) {
         throw new Error('В последнем релизе обнаружено некорректное описание обновления.');
       }
@@ -144,8 +145,6 @@ export default function SettingsScreen() {
       setCheckingUpdate(false);
     }
   };
-
-  useEffect(()=>{void checkForUpdates();},[]);
 
   const downloadUpdate = async () => {
     if (!updateInfo) return;
@@ -192,6 +191,11 @@ export default function SettingsScreen() {
       if (!info.exists || !info.size || info.size < 100000) throw new Error('Загруженный APK отсутствует или повреждён.');
       if (updateInfo.apkSizeBytes && info.size !== updateInfo.apkSizeBytes) {
         throw new Error('Размер APK не совпадает с опубликованным. Загрузка отклонена; попробуйте ещё раз.');
+      }
+      const actualSha256 = await new File(result.uri).digest('SHA-256');
+      if (actualSha256.toLowerCase() !== updateInfo.apkSha256.toLowerCase()) {
+        await FileSystem.deleteAsync(result.uri, { idempotent: true });
+        throw new Error('Контрольная сумма APK не совпадает с опубликованной. Файл удалён, установка отменена.');
       }
       setDownloadedApkUri(result.uri);
       setDownloadProgress(100);
