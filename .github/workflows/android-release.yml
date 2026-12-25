@@ -28,6 +28,12 @@ jobs:
           java-version: '17'
       - name: Install dependencies
         run: npm install
+      - name: Verify Expo SDK 58 dependency compatibility
+        run: npx expo install --check
+      - name: Run TypeScript checks
+        run: npm run typecheck
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
       - name: Define Worklets stable C++ API target
         run: |
           CORE_CMAKE="node_modules/expo-modules-core/android/CMakeLists.txt"
