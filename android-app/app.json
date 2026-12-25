@@ -6,7 +6,41 @@
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "myogorod",
-    "plugins": ["expo-router", "expo-notifications", "expo-file-system"],
+    "plugins": [
+      "expo-router",
+      "expo-notifications",
+      "expo-file-system",
+      [
+        "expo-widgets",
+        {
+          "enableAndroid": true,
+          "widgets": [
+            {
+              "name": "GardenSummaryWidget",
+              "displayName": "Мой огород",
+              "description": "Сводка по грядкам, посадкам и записям",
+              "android": {
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "horizontal"
+              },
+              "ios": null
+            },
+            {
+              "name": "GardenTasksWidget",
+              "displayName": "Дела на сегодня",
+              "description": "Количество задач и ближайшее дело на сегодня",
+              "android": {
+                "targetCellWidth": 3,
+                "targetCellHeight": 2,
+                "resizeMode": "horizontal"
+              },
+              "ios": null
+            }
+          ]
+        }
+      ]
+    ],
     "android": {
       "package": "ru.myogorod.app",
       "versionCode": 9,
@@ -14,10 +48,17 @@
         "backgroundColor": "#F1F5E9",
         "foregroundImage": "./assets/icon.png"
       },
-      "permissions": ["REQUEST_INSTALL_PACKAGES"]
+      "permissions": [
+        "REQUEST_INSTALL_PACKAGES"
+      ]
     },
-    "experiments": { "typedRoutes": true },
+    "experiments": {
+      "typedRoutes": true
+    },
     "icon": "./assets/icon.png",
-    "splash": { "backgroundColor": "#F4F7F0", "resizeMode": "contain" }
+    "splash": {
+      "backgroundColor": "#F4F7F0",
+      "resizeMode": "contain"
+    }
   }
 }

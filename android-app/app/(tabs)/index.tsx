@@ -7,6 +7,8 @@ import { listGardenPlannerTasks, recordDiagnostic } from '../../src/garden/repos
 import { buildPlantingEvents, sortGardenEvents, formatGardenDate } from '../../src/garden/calendarEngine';
 import type { Planting } from '../../src/garden/types';
 import { useAppTheme } from '../../src/garden/theme';
+import GardenSummaryWidget from '../../src/widgets/GardenSummaryWidget';
+import GardenTasksWidget from '../../src/widgets/GardenTasksWidget';
 
 type HomeData = { name: string; beds: number; plantings: number; notes: number; today: { title: string; crop: string; date: string; completed:boolean }[] };
 
@@ -43,6 +45,8 @@ export default function HomeScreen() {
         ]);
         const today = todayIso();
         const todaysTasks = plannerTasks.filter(task => task.task_date === today).slice(0, 6);
+        GardenSummaryWidget.updateSnapshot({ bedCount: beds?.count ?? 0, plantingCount: plantings.length, noteCount: notes?.count ?? 0, language });
+        GardenTasksWidget.updateSnapshot({ taskCount: todaysTasks.length, firstTaskTitle: todaysTasks[0]?.title ?? '', language });
         if (active) setData({
           name: nameRow?.setting_value?.trim() || 'Лина',
           beds: beds?.count ?? 0, plantings: plantings.length, notes: notes?.count ?? 0,
@@ -54,7 +58,7 @@ export default function HomeScreen() {
       } finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
-  }, []));
+  }, [language]));
 
   const dateLabel = new Date().toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const quick = [
