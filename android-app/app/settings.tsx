@@ -106,7 +106,10 @@ export default function SettingsScreen() {
         return;
       }
       if (releaseResponse.status === 403) {
-        const rateLimited = releaseResponse.headers.get('x-ratelimit-remaining') === '0';\n        throw new Error(rateLimited ? 'GitHub временно ограничил частоту запросов. Подождите несколько минут и повторите проверку.' : 'GitHub отказал в доступе (HTTP 403). Проверьте доступность опубликованного релиза.');\n      }\n      if (!releaseResponse.ok) throw new Error('GitHub не ответил: HTTP ' + releaseResponse.status);
+        const rateLimited = releaseResponse.headers.get('x-ratelimit-remaining') === '0';
+        throw new Error(rateLimited ? 'GitHub временно ограничил частоту запросов. Подождите несколько минут и повторите проверку.' : 'GitHub отказал в доступе (HTTP 403). Проверьте доступность опубликованного релиза.');
+      }
+      if (!releaseResponse.ok) throw new Error('GitHub не ответил: HTTP ' + releaseResponse.status);
       const release = await releaseResponse.json() as GitHubRelease;
       const manifestAsset = release.assets?.find(asset => asset.name === 'latest.json');
       if (!manifestAsset?.browser_download_url || !isTrustedReleaseAsset(manifestAsset.browser_download_url, 'latest.json')) {
