@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
 import { StatusBar } from 'expo-status-bar';
+import { NavigationBar } from 'expo-navigation-bar';
 import { configureGardenNotifications } from '../src/garden/notificationService';
 import { recordDiagnostic } from '../src/garden/repository';
 import { ThemeProvider, useAppTheme } from '../src/garden/theme';
@@ -19,6 +20,7 @@ function AppNavigator() {
   return (
     <>
       <StatusBar style={isDark ? 'light' : 'dark'} />
+      <NavigationBar hidden />
       <Stack
         screenOptions={{
           headerShown: false,
