@@ -58,6 +58,7 @@
       ]
     ],
     "android": {
+      "allowBackup": false,
       "package": "ru.myogorod.app",
       "versionCode": 9,
       "adaptiveIcon": {
