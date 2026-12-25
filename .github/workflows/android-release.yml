@@ -55,6 +55,62 @@ jobs:
           fi
       - name: Generate native Android project
         run: npx expo prebuild --platform android --non-interactive
+      - name: Fix Expo SDK 58 widget Gradle task working directory
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path("node_modules/expo-widgets/android/build.gradle")
+          lines = path.read_text().splitlines(keepends=True)
+          tasks = ("generateExpoWidgetsBundle", "generateExpoWidgetsLayoutRegistry")
+          for task in tasks:
+              marker = f'def {task} = tasks.register("{task}", Exec) {{'
+              matches = [i for i, line in enumerate(lines) if line.strip() == marker]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected exactly one declaration for {task}; found {len(matches)}")
+              start = matches[0]
+              end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("def ")), len(lines))
+              block = "".join(lines[start:end])
+              if "workingDir(expoWidgetsProjectRoot)" in block:
+                  continue
+              description = next((i for i in range(start + 1, end) if "description =" in lines[i]), None)
+              if description is None:
+                  raise SystemExit(f"Could not locate description for {task}")
+              lines.insert(description + 1, "  workingDir(expoWidgetsProjectRoot)\\n")
+          path.write_text("".join(lines))
+          print("Configured both Expo Widgets Gradle tasks.")
+          PY
+      - name: Configure persistent Android release signing
+        working-directory: android-app
+        env:
+          ANDROID_KEYSTORE_BASE64: ${{ secrets.ANDROID_KEYSTORE_BASE64 }}
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
+        run: |
+          test -n "$ANDROID_KEYSTORE_BASE64" || { echo "Missing ANDROID_KEYSTORE_BASE64 repository secret."; exit 1; }
+          test -n "$ANDROID_KEYSTORE_PASSWORD" || { echo "Missing ANDROID_KEYSTORE_PASSWORD repository secret."; exit 1; }
+          test -n "$ANDROID_KEY_ALIAS" || { echo "Missing ANDROID_KEY_ALIAS repository secret."; exit 1; }
+          test -n "$ANDROID_KEY_PASSWORD" || { echo "Missing ANDROID_KEY_PASSWORD repository secret."; exit 1; }
+          mkdir -p android/app
+          printf '%s' "$ANDROID_KEYSTORE_BASE64" | base64 --decode > android/app/release.keystore
+          test -s android/app/release.keystore || { echo "Keystore decode failed."; exit 1; }
+          chmod 600 android/app/release.keystore
+          cat > /tmp/my-ogorod-signing.init.gradle <<'GRADLE'
+          gradle.projectsEvaluated {
+            def appProject = rootProject.project(':app')
+            def android = appProject.extensions.getByName('android')
+            def signing = android.signingConfigs.findByName('ciRelease')
+            if (signing == null) {
+              signing = android.signingConfigs.create('ciRelease')
+            }
+            signing.storeFile = new File(System.getenv('ANDROID_KEYSTORE_PATH'))
+            signing.storePassword = System.getenv('ANDROID_KEYSTORE_PASSWORD')
+            signing.keyAlias = System.getenv('ANDROID_KEY_ALIAS')
+            signing.keyPassword = System.getenv('ANDROID_KEY_PASSWORD')
+            android.buildTypes.getByName('release').signingConfig = signing
+          }
+          GRADLE
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
         with:
@@ -121,11 +177,17 @@ jobs:
             ln -sfn "android-$PLATFORM_VERSION" "$PLATFORM_DIR/android-$COMPILE_SDK"
             ls -ld "$PLATFORM_DIR/android-$COMPILE_SDK"
           fi
-      - name: Build release APK
+      - name: Build signed release APK
         working-directory: android-app/android
+        env:
+          ANDROID_KEYSTORE_PATH: ${{ github.workspace }}/android-app/android/app/release.keystore
+          ANDROID_KEYSTORE_PASSWORD: ${{ secrets.ANDROID_KEYSTORE_PASSWORD }}
+          ANDROID_KEY_ALIAS: ${{ secrets.ANDROID_KEY_ALIAS }}
+          ANDROID_KEY_PASSWORD: ${{ secrets.ANDROID_KEY_PASSWORD }}
         run: |
+          trap 'rm -f app/release.keystore' EXIT
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleRelease
+          ./gradlew --no-daemon -I /tmp/my-ogorod-signing.init.gradle assembleRelease
       - name: Prepare release files
         working-directory: android-app
         run: |
@@ -135,7 +197,7 @@ jobs:
             exit 1
           fi
           cp android/app/build/outputs/apk/release/app-release.apk my-ogorod.apk
-          node -e "const fs=require('fs'); const c=require('./app.json').expo; const d={version:c.version,versionCode:c.android.versionCode,apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:fs.statSync('my-ogorod.apk').size,releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2))"
+          node -e "const fs=require('fs'),crypto=require('crypto'); const c=require('./app.json').expo; const apk=fs.readFileSync('my-ogorod.apk'); const d={version:c.version,versionCode:c.android.versionCode,apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:apk.length,apkSha256:crypto.createHash('sha256').update(apk).digest('hex'),releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2))"
       - name: Publish GitHub Release
         working-directory: android-app
         env:
