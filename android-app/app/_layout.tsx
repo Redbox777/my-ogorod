@@ -1,10 +1,11 @@
 import { useEffect } from 'react';
 import { Stack } from 'expo-router';
-import { Pressable, Text, View } from 'react-native';
+import { AppState, Pressable, Text, View } from 'react-native';
 import { StatusBar } from 'expo-status-bar';
 import { NavigationBar } from 'expo-navigation-bar';
 import { configureGardenNotifications } from '../src/garden/notificationService';
 import { recordDiagnostic } from '../src/garden/repository';
+import { refreshGardenWidgets } from '../src/garden/widgetService';
 import { ThemeProvider, useAppTheme } from '../src/garden/theme';
 
 function AppNavigator() {
@@ -16,6 +17,12 @@ function AppNavigator() {
     } catch (error) {
       void recordDiagnostic('notifications.init', error);
     }
+
+    void refreshGardenWidgets();
+    const subscription = AppState.addEventListener('change', state => {
+      if (state === 'active') void refreshGardenWidgets();
+    });
+    return () => subscription.remove();
   }, []);
 
   return (
