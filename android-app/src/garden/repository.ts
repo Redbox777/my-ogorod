@@ -125,10 +125,28 @@ export async function saveAppSetting(key:string,value:string) {
 export async function readAppSetting(key:string, fallback=''):Promise<string> {
   const db=await getDatabase(); const row=await db.getFirstAsync<{setting_value:string}>('SELECT setting_value FROM app_settings WHERE setting_key=?',key); return row?.setting_value??fallback;
 }
+function sanitizeDiagnosticText(value: string) {
+  return value
+    .replace(/Bearer\\s+[A-Za-z0-9._~+\\/-]+=*/gi, 'Bearer [REDACTED]')
+    .replace(/((?:access[_-]?token|refresh[_-]?token|password|passwd|secret|api[_-]?key)\\s*[:=]\\s*)["']?[^\\s,;"']+/gi, '$1[REDACTED]')
+    .replace(/[A-Z0-9._%+-]+@[A-Z0-9.-]+\\.[A-Z]{2,}/gi, '[EMAIL]')
+    .slice(0, 5000);
+}
+
 export async function recordDiagnostic(area:string,error:unknown) {
   try {
-    const db=await getDatabase(); const message=error instanceof Error ? `${error.name}: ${error.message}` : String(error);
-    await db.runAsync('INSERT INTO diagnostic_logs (area,message) VALUES (?,?)',area,message.slice(0,2000));
+    const db=await getDatabase();
+    let message: string;
+    if (error instanceof Error) {
+      const details = error as Error & { code?: unknown; status?: unknown; statusCode?: unknown };
+      const code = details.code ?? details.statusCode ?? details.status;
+      const codeText = code === undefined ? '' : `\\nCode: ${String(code).slice(0,120)}`;
+      const stack = error.stack ? `\\nStack: ${error.stack.slice(0,2500)}` : '';
+      message = sanitizeDiagnosticText(`${error.name}: ${error.message}${codeText}${stack}`);
+    } else {
+      message = sanitizeDiagnosticText(String(error));
+    }
+    await db.runAsync('INSERT INTO diagnostic_logs (area,message) VALUES (?,?)',area,message);
   } catch { /* diagnostics must never crash the app */ }
 }
 export async function listDiagnosticLogs() {
