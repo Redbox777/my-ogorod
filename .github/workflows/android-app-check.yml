@@ -9,7 +9,7 @@ concurrency:
 on:
   workflow_dispatch:
   push:
-    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7, android-v0.8, android-v0.9, android-v1.0]
+    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7, android-v0.8, android-v0.9, android-v1.0, android-release-1.0.0]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
