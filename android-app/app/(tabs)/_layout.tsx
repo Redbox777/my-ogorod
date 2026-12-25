@@ -31,6 +31,7 @@ export default function TabLayout() {
         tabBarHideOnKeyboard: true
       }}
     >
+      <Tabs.Screen name="weather" options={{ href: null, title: 'Погода' }} />
       {tabs.map(tab => (
         <Tabs.Screen
           key={tab.name}
