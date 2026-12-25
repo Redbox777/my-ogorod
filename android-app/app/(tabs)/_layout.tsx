@@ -3,11 +3,11 @@ import { Ionicons } from '@expo/vector-icons';
 import { useAppTheme } from '../../src/garden/theme';
 
 const tabs = [
-  { name: 'index', title: 'Главная', icon: 'home-outline' },
-  { name: 'beds', title: 'Огород', icon: 'leaf-outline' },
-  { name: 'calendar', title: 'Календарь', icon: 'calendar-outline' },
-  { name: 'diary', title: 'Дневник', icon: 'book-outline' },
-  { name: 'more', title: 'Ещё', icon: 'grid-outline' }
+  { name: 'index', titleKey: 'home', icon: 'home-outline' },
+  { name: 'beds', titleKey: 'garden', icon: 'leaf-outline' },
+  { name: 'calendar', titleKey: 'calendar', icon: 'calendar-outline' },
+  { name: 'diary', titleKey: 'diary', icon: 'book-outline' },
+  { name: 'more', titleKey: 'more', icon: 'grid-outline' }
 ] as const;
 
 export default function TabLayout() {
@@ -31,7 +31,7 @@ export default function TabLayout() {
         tabBarHideOnKeyboard: true
       }}
     >
-      <Tabs.Screen name="weather" options={{ href: null, title: 'Погода' }} />
+      <Tabs.Screen name="weather" options={{ href: null, title: t('weather') }} />
       {tabs.map(tab => (
         <Tabs.Screen
           key={tab.name}
