@@ -76,7 +76,7 @@ jobs:
               description = next((i for i in range(start + 1, end) if "description =" in lines[i]), None)
               if description is None:
                   raise SystemExit(f"Could not locate description for {task}")
-              lines.insert(description + 1, "  workingDir(expoWidgetsProjectRoot)\\n")
+              lines.insert(description + 1, "  workingDir(expoWidgetsProjectRoot)\n")
           path.write_text("".join(lines))
           print("Configured both Expo Widgets Gradle tasks.")
           PY
