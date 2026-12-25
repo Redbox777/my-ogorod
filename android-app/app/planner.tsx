@@ -27,7 +27,7 @@ function cropFor(planting:Planting) {
 }
 
 export default function PlannerScreen() {
-  const { colors } = useAppTheme();
+  const { colors, language, t } = useAppTheme();
   const today=localIso();
   const [tasks,setTasks]=useState<GardenPlannerTask[]>([]);
   const [recommendations,setRecommendations]=useState<GardenEvent[]>([]);
@@ -106,9 +106,9 @@ export default function PlannerScreen() {
   }
 
   return <ScrollView style={[styles.page,{backgroundColor:colors.background}]} contentContainerStyle={styles.content} keyboardShouldPersistTaps="handled">
-    <Text style={[styles.title,{color:colors.text}]}>Планировщик задач</Text>
+    <Text style={[styles.title,{color:colors.text}]}>{t('planner')}</Text>
     <Text style={[styles.subtitle,{color:colors.textSecondary}]}>Календарь предлагает работы по вашим посадкам. Вы сами выбираете, что включить в план на сегодня.</Text>
-    {error ? <Text style={styles.error}>{error}</Text> : null}
+    {error ? <Text style={[styles.error,{color:colors.danger,backgroundColor:colors.surfaceAlt}]}>{error}</Text> : null}
     <View style={[styles.summary,{backgroundColor:colors.surfaceAlt}]}>
       <Text style={[styles.count,{color:colors.primary}]}>{plannedToday.length}</Text>
       <View style={styles.flex}>
@@ -122,39 +122,39 @@ export default function PlannerScreen() {
     {!loading && plannedToday.length===0 ? <View style={[styles.card,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.cardTitle,{color:colors.text}]}>Пока ничего не запланировано</Text><Text style={styles.muted}>Добавьте рекомендацию ниже или создайте собственную задачу.</Text></View> : null}
     {plannedToday.map(task=><View key={task.id} style={[styles.taskCard,{backgroundColor:colors.surface,borderColor:colors.border}]}>
       <View style={styles.row}><View style={styles.flex}>
-        <Text style={styles.cardTitle}>{task.title}</Text>
+        <Text style={[styles.cardTitle,{color:colors.text}]}>{task.title}</Text>
         {!!(task.crop_name||task.bed_name) ? <Text style={[styles.meta,{color:colors.textSecondary}]}>{[task.crop_name,task.bed_name].filter(Boolean).join(' · ')}</Text>:null}
-        {!!task.description ? <Text style={styles.muted}>{task.description}</Text>:null}
+        {!!task.description ? <Text style={[styles.muted,{color:colors.textSecondary}]}>{task.description}</Text>:null}
       </View><Text style={[styles.status,{color:colors.textSecondary}]}>{task.status==='postponed'?'Перенесено':task.source==='manual'?'Моя задача':'Рекомендация'}</Text></View>
       <View style={styles.actions}>
         <Pressable disabled={busy===task.id} style={[styles.primaryAction,{backgroundColor:colors.primary}]} onPress={()=>changeStatus(task,'completed')}><Text style={[styles.primaryText,{color:colors.primaryText}]}>Выполнено</Text></Pressable>
         <Pressable disabled={busy===task.id} style={[styles.secondaryAction,{backgroundColor:colors.surfaceAlt}]} onPress={()=>changeStatus(task,'postponed',plusDays(today,1))}><Text style={[styles.secondaryText,{color:colors.accent}]}>На завтра</Text></Pressable>
-        {task.status==='postponed' ? <Pressable disabled={busy===task.id} style={styles.secondaryAction} onPress={()=>changeStatus(task,'planned',today)}><Text style={styles.secondaryText}>Вернуть</Text></Pressable>:null}
+        {task.status==='postponed' ? <Pressable disabled={busy===task.id} style={[styles.secondaryAction,{backgroundColor:colors.surfaceAlt}]} onPress={()=>changeStatus(task,'planned',today)}><Text style={[styles.secondaryText,{color:colors.accent}]}>Вернуть</Text></Pressable>:null}
         <Pressable disabled={busy===task.id} onPress={()=>deleteTask(task)} style={styles.deleteAction}><Text style={[styles.deleteText,{color:colors.danger}]}>Удалить</Text></Pressable>
       </View>
     </View>)}
     {completedToday.length>0 ? <>
-      <Text style={styles.section}>Уже выполнено</Text>
+      <Text style={[styles.section,{color:colors.text}]}>Уже выполнено</Text>
       {completedToday.map(task=><View key={task.id} style={[styles.taskCard,styles.doneCard,{backgroundColor:colors.surface,borderColor:colors.border}]}><Text style={[styles.doneTitle,{color:colors.muted}]}>✓ {task.title}</Text><Pressable onPress={()=>changeStatus(task,'planned',today)}><Text style={[styles.link,{color:colors.accent}]}>Вернуть в план</Text></Pressable></View>)}
     </>:null}
 
-    <Text style={styles.section}>Добавить свою задачу</Text>
+    <Text style={[styles.section,{color:colors.text}]}>Добавить свою задачу</Text>
     <View style={styles.card}>
       <TextInput value={title} onChangeText={setTitle} placeholder="Например: подготовить грядку" placeholderTextColor={colors.muted} style={[styles.input,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]} maxLength={120}/>
-      <TextInput value={description} onChangeText={setDescription} placeholder="Комментарий (необязательно)" placeholderTextColor="#98A293" style={[styles.input,styles.multiline,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]} multiline maxLength={500}/>
+      <TextInput value={description} onChangeText={setDescription} placeholder="Комментарий (необязательно)" placeholderTextColor={colors.muted} style={[styles.input,styles.multiline,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]} multiline maxLength={500}/>
       <Pressable disabled={busy==='new'} onPress={addManual} style={[styles.addButton,{backgroundColor:colors.primary}]}><Text style={[styles.addText,{color:colors.primaryText}]}>{busy==='new'?'Сохраняем…':'Добавить в план на сегодня'}</Text></Pressable>
     </View>
 
-    <Text style={styles.section}>Рекомендации календаря</Text>
-    <Text style={styles.muted}>Выберите подходящие работы — они попадут в сегодняшний план. Даты в рекомендациях ориентировочные.</Text>
+    <Text style={[styles.section,{color:colors.text}]}>Рекомендации календаря</Text>
+    <Text style={[styles.muted,{color:colors.textSecondary}]}>Выберите подходящие работы — они попадут в сегодняшний план. Даты в рекомендациях ориентировочные.</Text>
     {available.length===0 ? <View style={styles.card}><Text style={styles.muted}>Новых рекомендаций на ближайшие 180 дней нет.</Text></View> : available.map(event=><View key={event.id} style={[styles.suggestion,{backgroundColor:colors.surface,borderColor:colors.border}]}>
       <View style={styles.row}><View style={styles.flex}>
-        <Text style={styles.cardTitle}>{event.title}</Text>
-        <Text style={styles.meta}>{event.cropName} · {event.bedName}</Text>
+        <Text style={[styles.cardTitle,{color:colors.text}]}>{event.title}</Text>
+        <Text style={[styles.meta,{color:colors.textSecondary}]}>{event.cropName} · {event.bedName}</Text>
         <Text style={[styles.date,{color:colors.accent}]}>{formatGardenDate(event.date)}</Text>
-        <Text style={styles.muted}>{event.details}</Text>
+        <Text style={[styles.muted,{color:colors.textSecondary}]}>{event.details}</Text>
       </View></View>
-      <Pressable disabled={busy===event.id} onPress={()=>addSuggested(event)} style={styles.secondaryAction}><Text style={styles.secondaryText}>{busy===event.id?'Добавляем…':'Выбрать на сегодня +'}</Text></Pressable>
+      <Pressable disabled={busy===event.id} onPress={()=>addSuggested(event)} style={[styles.secondaryAction,{backgroundColor:colors.surfaceAlt}]}><Text style={[styles.secondaryText,{color:colors.accent}]}>{busy===event.id?'Добавляем…':'Выбрать на сегодня +'}</Text></Pressable>
     </View>)}
     <Text style={[styles.footer,{color:colors.muted}]}>Перенос меняет дату напоминания. Выполненные задачи не получают уведомления. Проверка влажности — это только осмотр почвы, а не автоматическая команда поливать.</Text>
   </ScrollView>;
