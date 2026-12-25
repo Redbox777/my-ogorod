@@ -20,7 +20,7 @@ export default function ReferenceScreen() {
     let active = true;
     listCropCatalog()
       .then(data => { if (active) setItems(data); })
-      .catch(error => { void recordDiagnostic('reference.load', error); if (active) setError('{language === 'ru' ? 'Не удалось загрузить справочник. Попробуйте открыть экран ещё раз.' : 'Could not load the plant reference. Please reopen this screen.'}'); })
+      .catch(error => { void recordDiagnostic('reference.load', error); if (active) setError(language === 'ru' ? 'Не удалось загрузить справочник. Попробуйте открыть экран ещё раз.' : 'Could not load the plant reference. Please reopen this screen.'); })
       .finally(() => { if (active) setLoading(false); });
     return () => { active = false; };
   }, []);
@@ -30,7 +30,7 @@ export default function ReferenceScreen() {
     const normalized = query.trim().toLocaleLowerCase(language === 'ru' ? 'ru-RU' : 'en-US');
     return items.filter(item =>
       (category === ALL || item.category === category) &&
-      (!normalized || item.name.toLocaleLowerCase('ru-RU').includes(normalized))
+      (!normalized || item.name.toLocaleLowerCase(language === 'ru' ? 'ru-RU' : 'en-US').includes(normalized))
     );
   }, [items, category, query, language]);
 
