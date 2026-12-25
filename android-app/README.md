@@ -5,7 +5,7 @@ Native Android application built with React Native, Expo SDK 58 and TypeScript.
 ## Implemented
 - Expo Router with a five-item bottom navigation: Home, Garden, Calendar, Diary, More.
 - Local SQLite database with schema migration; no account or mandatory network connection.
-- Beds and plantings CRUD, crop catalog, calculated calendar events and local reminders.
+- Beds and plantings CRUD, expanded crop reference catalog (31 cultures), calculated calendar events and local reminders.\n- Crop reference cards include sowing, spacing, light, watering, soil, harvest, temperature, common diseases, pests, companion planting and rotation notes where available.\n- SQLite schema v8 adds agronomy fields without rebuilding existing user data; backups retain the expanded catalog fields.
 - Diary notes CRUD.
 - Display name preference.
 - JSON backup export and restore for beds, crops, crop catalog, plantings, completed calendar tasks, settings and diary notes.
