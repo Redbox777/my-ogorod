@@ -10,7 +10,7 @@ const translations = {
     home: 'Главная', garden: 'Огород', calendar: 'Календарь', diary: 'Дневник', more: 'Ещё',
     reference: 'Справочник растений', weather: 'Погода', settings: 'Настройки',
     diagnostics: 'Диагностика', planner: 'Планировщик задач',
-    language: 'Язык приложения', russian: 'Русский', english: 'English',
+    language: 'Язык приложения', russian: 'Русский',
     profile: 'Профиль', appearance: 'Оформление', system: 'Как в системе',
     light: 'Светлая', dark: 'Тёмная', save: 'Сохранить', saved: 'Сохранено',
     backup: 'Резервная копия', update: 'Обновление приложения'
@@ -77,7 +77,7 @@ export function ThemeProvider({ children }: { children: ReactNode }) {
     isDark,
     colors: isDark ? palettes.dark : palettes.light,
     setMode: setModeState,
-    language,
+    language: 'ru',
     t: (key: TranslationKey) => translations.ru[key]
   }), [mode, isDark]);
 
