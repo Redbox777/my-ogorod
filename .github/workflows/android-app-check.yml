@@ -109,32 +109,60 @@ jobs:
         working-directory: android-app
         run: |
           WIDGET_GRADLE="node_modules/expo-widgets/android/build.gradle"
-          if [ -f "$WIDGET_GRADLE" ]; then
-            python - <<'PY'
-          from pathlib import Path
-          path = Path("node_modules/expo-widgets/android/build.gradle")
-          source = path.read_text()
-          for task in ("generateExpoWidgetsBundle", "generateExpoWidgetsLayoutRegistry"):
-              marker = f'def {task} = tasks.register("{task}", Exec) {{'
-              start = source.find(marker)
-              if start < 0:
-                  raise SystemExit(f"Could not find Expo Widgets Gradle task: {task}")
-              next_task = source.find('\\ndef ', start + len(marker))
-              block_end = next_task if next_task >= 0 else len(source)
-              block = source[start:block_end]
-              if "workingDir(expoWidgetsProjectRoot)" not in block:
-                  description_end = block.find('\\n', block.find('description ='))
-                  if description_end < 0:
-                      raise SystemExit(f"Could not locate task description for {task}")
-                  block = block[:description_end + 1] + "  workingDir(expoWidgetsProjectRoot)\\n" + block[description_end + 1:]
-                  source = source[:start] + block + source[block_end:]
-          path.write_text(source)
-          print("Patched Expo Widgets Gradle tasks to execute from the app root.")
-          PY
-            grep -n -A3 'def generateExpoWidgets\\|workingDir(expoWidgetsProjectRoot)' "$WIDGET_GRADLE"
-          else
-            echo "Expo Widgets Gradle file not found; no patch required."
+          if [ ! -f "$WIDGET_GRADLE" ]; then
+            echo "Expo Widgets Gradle file not found."
+            exit 1
           fi
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path("node_modules/expo-widgets/android/build.gradle")
+          lines = path.read_text().splitlines(keepends=True)
+
+          tasks = ("generateExpoWidgetsBundle", "generateExpoWidgetsLayoutRegistry")
+          for task in tasks:
+              marker = f'def {task} = tasks.register("{task}", Exec) {{'
+              matches = [i for i, line in enumerate(lines) if line.strip() == marker]
+              if len(matches) != 1:
+                  raise SystemExit(
+                      f"Expected exactly one declaration for {task}; found {len(matches)}"
+                  )
+
+              start = matches[0]
+              end = next(
+                  (i for i in range(start + 1, len(lines))
+                   if lines[i].startswith("def ")),
+                  len(lines),
+              )
+              block = "".join(lines[start:end])
+              if "workingDir(expoWidgetsProjectRoot)" in block:
+                  print(f"{task}: working directory already configured.")
+                  continue
+
+              description = next(
+                  (i for i in range(start + 1, end)
+                   if "description =" in lines[i]),
+                  None,
+              )
+              if description is None:
+                  raise SystemExit(f"Could not locate description for {task}")
+
+              lines.insert(description + 1, "  workingDir(expoWidgetsProjectRoot)\n")
+              print(f"{task}: configured app-root working directory.")
+
+          updated = "".join(lines)
+          for task in tasks:
+              marker = f'def {task} = tasks.register("{task}", Exec) {{'
+              start = updated.index(marker)
+              end = updated.find("\ndef ", start + len(marker))
+              if end < 0:
+                  end = len(updated)
+              if "workingDir(expoWidgetsProjectRoot)" not in updated[start:end]:
+                  raise SystemExit(f"Verification failed for {task}")
+
+          path.write_text(updated)
+          print("Verified both Expo Widgets Gradle tasks.")
+          PY
       - name: Inspect generated Android Gradle SDK configuration
         run: |
           echo "---- android/build.gradle ----"
