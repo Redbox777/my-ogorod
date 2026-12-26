@@ -4,6 +4,7 @@ on:
   push:
     tags:
       - 'v*'
+  workflow_dispatch:
 
 permissions:
   contents: write
@@ -191,14 +192,29 @@ jobs:
       - name: Prepare release files
         working-directory: android-app
         run: |
-          EXPECTED_TAG="v$(node -p "require('./app.json').expo.version")"
-          if [ "$GITHUB_REF_NAME" != "$EXPECTED_TAG" ]; then
-            echo "Release tag $GITHUB_REF_NAME does not match app version $EXPECTED_TAG"
-            exit 1
+          if [ "$GITHUB_REF_TYPE" = "tag" ]; then
+            EXPECTED_TAG="v$(node -p "require('./app.json').expo.version")"
+            if [ "$GITHUB_REF_NAME" != "$EXPECTED_TAG" ]; then
+              echo "Release tag $GITHUB_REF_NAME does not match app version $EXPECTED_TAG"
+              exit 1
+            fi
+          else
+            echo "Manual signed validation build: no GitHub Release will be published."
           fi
           cp android/app/build/outputs/apk/release/app-release.apk my-ogorod.apk
           node -e "const fs=require('fs'),crypto=require('crypto'); const c=require('./app.json').expo; const apk=fs.readFileSync('my-ogorod.apk'); const d={version:c.version,versionCode:c.android.versionCode,apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:apk.length,apkSha256:crypto.createHash('sha256').update(apk).digest('hex'),releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2))"
+      - name: Upload signed validation APK
+        if: github.event_name == 'workflow_dispatch'
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-ogorod-signed-validation
+          path: |
+            android-app/my-ogorod.apk
+            android-app/latest.json
+          if-no-files-found: error
+          retention-days: 14
       - name: Publish GitHub Release
+        if: startsWith(github.ref, 'refs/tags/')
         working-directory: android-app
         env:
           GH_TOKEN: ${{ github.token }}
