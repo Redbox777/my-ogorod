@@ -272,7 +272,7 @@ export default function WeatherScreen() {
           </View>
           <View style={[s.metricsGrid, { borderTopColor: colors.border }]}>
             <Metric icon="💧" label="Влажность" value={`${Math.round(forecast.current.relative_humidity_2m)}%`} colors={colors} />
-            <Metric icon="◉" label="Давление" value={Number.isFinite(forecast.current.surface_pressure) ? `${Math.round(forecast.current.surface_pressure!)} гПа` : '—'} colors={colors} />
+            <Metric icon="◉" label={Number.isFinite(forecast.current.pressure_msl) ? `Давление · ${Math.round(forecast.current.pressure_msl!)} гПа` : "Давление"} value={Number.isFinite(forecast.current.pressure_msl) ? `${Math.round(forecast.current.pressure_msl! * 0.750061683)} мм рт. ст.` : "—"} colors={colors} />
             <Metric icon="🌧️" label="Осадки" value={`${forecast.current.precipitation} мм`} colors={colors} />
             <Metric icon="💨" label="Ветер" value={`${Math.round(forecast.current.wind_speed_10m)} км/ч ${formatWindDirection(forecast.current.wind_direction_10m)}`} colors={colors} />
           </View>
