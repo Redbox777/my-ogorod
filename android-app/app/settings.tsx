@@ -10,10 +10,25 @@ import { useAppTheme, type ThemeMode } from '../src/garden/theme';
 import { createGardenBackup, readAppSetting, restoreGardenBackup, saveAppSetting, recordDiagnostic } from '../src/garden/repository';
 import { refreshGardenRemindersFromDatabase } from '../src/garden/notificationService';
 
-type UpdateInfo = { version: string; versionCode: number; apkUrl: string; apkSizeBytes?: number; releaseNotes?: string };
+type UpdateInfo = { version: string; versionCode: number; apkUrl: string; apkSizeBytes?: number; apkSha256: string; releaseNotes?: string };
 type GitHubRelease = { assets?: Array<{ name: string; browser_download_url: string }> };
 const LATEST_RELEASE_URL = 'https://api.github.com/repos/Redbox777/my-ogorod/releases/latest';
 const APK_FILE_NAME = 'my-ogorod-update.apk';
+
+async function fetchWithTimeout(url: string, init: RequestInit = {}, timeoutMs = 10_000) {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), timeoutMs);
+  try {
+    return await fetch(url, { ...init, signal: controller.signal });
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Сервер обновлений не ответил за 10 секунд. Попробуйте позже.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 function isTrustedReleaseAsset(value: unknown, expectedName: 'latest.json' | 'apk'): value is string {
   if (typeof value !== 'string') return false;
@@ -60,7 +75,7 @@ export default function SettingsScreen() {
     try {
       setCheckingUpdate(true);
       setUpdateMessage('Проверяем последний опубликованный релиз…');
-      const releaseResponse = await fetch(LATEST_RELEASE_URL, {
+      const releaseResponse = await fetchWithTimeout(LATEST_RELEASE_URL, {
         headers: { Accept: 'application/vnd.github+json', 'X-GitHub-Api-Version': '2022-11-28' }
       });
       if (releaseResponse.status === 404) {
@@ -74,7 +89,7 @@ export default function SettingsScreen() {
       if (!manifestAsset?.browser_download_url || !isTrustedReleaseAsset(manifestAsset.browser_download_url, 'latest.json')) {
         throw new Error('В последнем релизе отсутствует файл latest.json. Обновление пока недоступно.');
       }
-      const manifestResponse = await fetch(manifestAsset.browser_download_url, {
+      const manifestResponse = await fetchWithTimeout(manifestAsset.browser_download_url, {
         headers: { Accept: 'application/json' }
       });
       if (!manifestResponse.ok) throw new Error('Не удалось получить описание обновления: ' + manifestResponse.status);
@@ -82,6 +97,7 @@ export default function SettingsScreen() {
       if (!info || typeof info.version !== 'string' || !/^\d+\.\d+\.\d+(?:[-+][0-9A-Za-z.-]+)?$/.test(info.version) ||
           !Number.isSafeInteger(info.versionCode) || info.versionCode <= 0 ||
           !isTrustedReleaseAsset(info.apkUrl, 'apk') ||
+          typeof info.apkSha256 !== 'string' || !/^[a-f0-9]{64}$/i.test(info.apkSha256) ||
           (info.apkSizeBytes !== undefined && (!Number.isSafeInteger(info.apkSizeBytes) || info.apkSizeBytes < 100000))) {
         throw new Error('В последнем релизе обнаружено некорректное описание обновления.');
       }
@@ -107,32 +123,54 @@ export default function SettingsScreen() {
 
   const downloadUpdate = async () => {
     if (!updateInfo) return;
+    const targetUri = (FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? '') + APK_FILE_NAME;
+    if (!targetUri) {
+      setUpdateMessage('Не удалось определить папку для загрузки.');
+      return;
+    }
+    let pauseDownload: (() => Promise<unknown>) | null = null;
+    let timeout: ReturnType<typeof setTimeout> | undefined;
     try {
       setDownloadingUpdate(true);
       setDownloadProgress(0);
+      setDownloadedApkUri(null);
       setUpdateMessage('Загружаем APK…');
-      const targetUri = (FileSystem.documentDirectory ?? FileSystem.cacheDirectory ?? '') + APK_FILE_NAME;
-      if (!targetUri) throw new Error('Не удалось определить папку для загрузки.');
       const existing = await FileSystem.getInfoAsync(targetUri);
       if (existing.exists) await FileSystem.deleteAsync(targetUri, { idempotent: true });
-      const task = FileSystem.createDownloadResumable(updateInfo.apkUrl,targetUri,{},progress => {
+      const task = FileSystem.createDownloadResumable(updateInfo.apkUrl, targetUri, {}, progress => {
         const total = progress.totalBytesExpectedToWrite;
         if (total > 0) setDownloadProgress(Math.min(100, Math.round(progress.totalBytesWritten / total * 100)));
       });
-      const result = await task.downloadAsync();
+      pauseDownload = () => task.pauseAsync();
+      const result = await Promise.race([
+        task.downloadAsync(),
+        new Promise<never>((_, reject) => {
+          timeout = setTimeout(() => {
+            void task.pauseAsync();
+            reject(new Error('Загрузка превысила 20 минут и была остановлена. Проверьте интернет и повторите попытку.'));
+          }, 20 * 60 * 1000);
+        })
+      ]);
       if (!result?.uri) throw new Error('Загрузка не завершилась.');
       const info = await FileSystem.getInfoAsync(result.uri);
       if (!info.exists || !info.size || info.size < 100000) throw new Error('Загруженный APK отсутствует или повреждён.');
       if (updateInfo.apkSizeBytes && info.size !== updateInfo.apkSizeBytes) {
         throw new Error('Размер APK не совпадает с опубликованным. Загрузка отклонена; попробуйте ещё раз.');
       }
+      const digest = await new File(result.uri).digest('SHA-256');
+      if (digest.toLowerCase() !== updateInfo.apkSha256.toLowerCase()) {
+        throw new Error('Контрольная сумма APK не совпадает. Файл отклонён, повторите загрузку позже.');
+      }
       setDownloadedApkUri(result.uri);
       setDownloadProgress(100);
-      setUpdateMessage('Загрузка завершена. Файл готов к установке.');
+      setUpdateMessage('Загрузка и проверка целостности завершены. Файл готов к установке.');
     } catch (error) {
+      if (pauseDownload) await pauseDownload().catch(() => undefined);
+      await FileSystem.deleteAsync(targetUri, { idempotent: true }).catch(() => undefined);
       setUpdateMessage(error instanceof Error ? error.message : 'Не удалось загрузить обновление.');
-      await recordDiagnostic('updates.download',error);
+      await recordDiagnostic('updates.download', error);
     } finally {
+      if (timeout) clearTimeout(timeout);
       setDownloadingUpdate(false);
     }
   };
