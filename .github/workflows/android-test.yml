@@ -1,0 +1,178 @@
+name: Build temporary Android test APK
+
+on:
+  push:
+    branches:
+      - android-release-1.0.0
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  build-test-apk:
+    runs-on: ubuntu-latest
+    defaults:
+      run:
+        working-directory: android-app
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Set up Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '22.13'
+
+      - name: Set up Java
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '17'
+
+      - name: Install dependencies
+        run: npm install
+
+      - name: Verify Expo dependency compatibility
+        run: npx expo install --check
+
+      - name: Run TypeScript checks
+        run: npm run typecheck
+
+      - name: Audit production dependencies
+        run: npm audit --omit=dev --audit-level=high
+
+      - name: Define Worklets stable C++ API target
+        run: |
+          CORE_CMAKE="node_modules/expo-modules-core/android/CMakeLists.txt"
+          if ! grep -q 'WORKLETS_STABLE_API_TARGET' "$CORE_CMAKE"; then
+            cat >> "$CORE_CMAKE" <<'CMAKE'
+          target_compile_definitions(
+            expo-modules-worklets
+            PRIVATE
+            [=[WORKLETS_STABLE_API_TARGET="0.14.0"]=]
+          )
+          CMAKE
+          fi
+          grep -n -A4 'WORKLETS_STABLE_API_TARGET' "$CORE_CMAKE"
+
+      - name: Disable optional Foojay JDK resolver
+        run: |
+          SETTINGS="node_modules/@react-native/gradle-plugin/settings.gradle.kts"
+          if [ -f "$SETTINGS" ]; then
+            sed -i '/foojay-resolver-convention/d' "$SETTINGS"
+          fi
+
+      - name: Generate native Android project
+        run: npx expo prebuild --platform android --non-interactive
+
+      - name: Fix Expo SDK 58 widget Gradle task working directory
+        run: |
+          python - <<'PY'
+          from pathlib import Path
+
+          path = Path("node_modules/expo-widgets/android/build.gradle")
+          lines = path.read_text().splitlines(keepends=True)
+          tasks = ("generateExpoWidgetsBundle", "generateExpoWidgetsLayoutRegistry")
+          for task in tasks:
+              marker = f'def {task} = tasks.register("{task}", Exec) {{'
+              matches = [i for i, line in enumerate(lines) if line.strip() == marker]
+              if len(matches) != 1:
+                  raise SystemExit(f"Expected exactly one declaration for {task}; found {len(matches)}")
+              start = matches[0]
+              end = next((i for i in range(start + 1, len(lines)) if lines[i].startswith("def ")), len(lines))
+              block = "".join(lines[start:end])
+              if "workingDir(expoWidgetsProjectRoot)" in block:
+                  continue
+              description = next((i for i in range(start + 1, end) if "description =" in lines[i]), None)
+              if description is None:
+                  raise SystemExit(f"Could not locate description for {task}")
+              lines.insert(description + 1, "  workingDir(expoWidgetsProjectRoot)\n")
+          path.write_text("".join(lines))
+          print("Configured both Expo Widgets Gradle tasks.")
+          PY
+
+      - name: Set up Android SDK command-line tools
+        uses: android-actions/setup-android@v3
+        with:
+          packages: platform-tools
+
+      - name: Install SDK packages declared by the generated Android project
+        working-directory: android-app/android
+        run: |
+          set -o pipefail
+          cat > /tmp/print-android-sdk.init.gradle <<'GRADLE'
+          gradle.projectsEvaluated {
+            def root = gradle.rootProject
+            ['compileSdkVersion', 'buildToolsVersion', 'ndkVersion'].each { key ->
+              def value = root.ext.has(key) ? root.ext.get(key) : 'MISSING'
+              println("ANDROID_SDK_CONFIG ${key}=${value}")
+            }
+          }
+          GRADLE
+
+          ./gradlew --no-daemon -I /tmp/print-android-sdk.init.gradle help | tee /tmp/android-gradle-config.log
+
+          COMPILE_SDK="$(sed -n 's/^.*ANDROID_SDK_CONFIG compileSdkVersion=//p' /tmp/android-gradle-config.log | tail -1)"
+          BUILD_TOOLS="$(sed -n 's/^.*ANDROID_SDK_CONFIG buildToolsVersion=//p' /tmp/android-gradle-config.log | tail -1)"
+          NDK_VERSION="$(sed -n 's/^.*ANDROID_SDK_CONFIG ndkVersion=//p' /tmp/android-gradle-config.log | tail -1)"
+
+          if [ -z "$COMPILE_SDK" ] || [ "$COMPILE_SDK" = "MISSING" ] || [ -z "$BUILD_TOOLS" ] || [ "$BUILD_TOOLS" = "MISSING" ]; then
+            echo "Gradle did not expose required Android SDK versions."
+            exit 1
+          fi
+
+          PLATFORM_VERSION="$COMPILE_SDK"
+          if [ "$COMPILE_SDK" -ge 37 ]; then
+            PLATFORM_VERSION="${COMPILE_SDK}.0"
+          fi
+
+          SDK_ROOT="${ANDROID_SDK_ROOT:-$ANDROID_HOME}"
+          if [ -z "$SDK_ROOT" ]; then
+            echo "ANDROID_SDK_ROOT/ANDROID_HOME is not set."
+            exit 1
+          fi
+
+          PACKAGES="platforms;android-$PLATFORM_VERSION
+          build-tools;$BUILD_TOOLS
+          platform-tools"
+          if [ -n "$NDK_VERSION" ] && [ "$NDK_VERSION" != "MISSING" ]; then
+            PACKAGES="$PACKAGES
+          ndk;$NDK_VERSION"
+          fi
+
+          yes | sdkmanager --licenses
+          printf '%s\n' "$PACKAGES" | while IFS= read -r package; do
+            [ -z "$package" ] || sdkmanager "$package"
+          done
+
+          if [ "$PLATFORM_VERSION" != "$COMPILE_SDK" ]; then
+            PLATFORM_DIR="$SDK_ROOT/platforms"
+            if [ ! -d "$PLATFORM_DIR/android-$PLATFORM_VERSION" ]; then
+              echo "Expected Android platform directory is missing: android-$PLATFORM_VERSION"
+              exit 1
+            fi
+            ln -sfn "android-$PLATFORM_VERSION" "$PLATFORM_DIR/android-$COMPILE_SDK"
+          fi
+
+      - name: Build temporary debug-signed APK
+        working-directory: android-app/android
+        run: |
+          chmod +x ./gradlew
+          ./gradlew --no-daemon assembleDebug
+
+      - name: Prepare test build metadata
+        working-directory: android-app
+        run: |
+          cp android/app/build/outputs/apk/debug/app-debug.apk my-ogorod-test.apk
+          node -e "const fs=require('fs'),crypto=require('crypto'); const c=require('./app.json').expo; const apk=fs.readFileSync('my-ogorod-test.apk'); const d={version:c.version,versionCode:c.android.versionCode,apkSizeBytes:apk.length,apkSha256:crypto.createHash('sha256').update(apk).digest('hex'),signing:'temporary Android debug'}; fs.writeFileSync('test-build.json',JSON.stringify(d,null,2))"
+
+      - name: Upload temporary test APK
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-ogorod-android-test
+          path: |
+            android-app/my-ogorod-test.apk
+            android-app/test-build.json
+          if-no-files-found: error
+          retention-days: 14
