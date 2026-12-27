@@ -135,7 +135,7 @@ jobs:
             exit 1
           fi
           cp android/app/build/outputs/apk/release/app-release.apk my-ogorod.apk
-          node -e "const fs=require('fs'); const c=require('./app.json').expo; const d={version:c.version,versionCode:c.android.versionCode,apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:fs.statSync('my-ogorod.apk').size,releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2))"
+          node -e "const fs=require('fs'),crypto=require('crypto'); const c=require('./app.json').expo; const apk=fs.readFileSync('my-ogorod.apk'); const d={version:c.version,versionCode:c.android.versionCode,apkUrl:'https://github.com/Redbox777/my-ogorod/releases/latest/download/my-ogorod.apk',apkSizeBytes:apk.length,apkSha256:crypto.createHash('sha256').update(apk).digest('hex'),releaseNotes:'Обновление приложения Мой огород.'}; fs.writeFileSync('latest.json',JSON.stringify(d,null,2))"
       - name: Publish GitHub Release
         working-directory: android-app
         env:
