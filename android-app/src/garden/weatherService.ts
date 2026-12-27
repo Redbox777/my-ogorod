@@ -12,6 +12,7 @@ export type WeatherCurrent = {
   time: string;
   temperature_2m: number;
   relative_humidity_2m: number;
+  surface_pressure?: number;
   apparent_temperature: number;
   is_day: number;
   precipitation: number;
@@ -60,14 +61,30 @@ type ForecastResponse = {
 
 const GEOCODING_URL = 'https://geocoding-api.open-meteo.com/v1/search';
 const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
+const REQUEST_TIMEOUT_MS = 10_000;
+
+async function fetchJson<T>(url: string): Promise<T> {
+  const controller = new AbortController();
+  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+  try {
+    const response = await fetch(url, { signal: controller.signal });
+    if (!response.ok) throw new Error(`Сервис погоды ответил с ошибкой (${response.status}).`);
+    return await response.json() as T;
+  } catch (error) {
+    if (error instanceof Error && error.name === 'AbortError') {
+      throw new Error('Сервис погоды не ответил за 10 секунд. Проверьте интернет и попробуйте ещё раз.');
+    }
+    throw error;
+  } finally {
+    clearTimeout(timeout);
+  }
+}
 
 export async function searchWeatherPlaces(query: string): Promise<WeatherPlace[]> {
   const name = query.trim();
   if (name.length < 2) return [];
   const params = new URLSearchParams({ name, count: '8', language: 'ru', format: 'json' });
-  const response = await fetch(`${GEOCODING_URL}?${params.toString()}`);
-  if (!response.ok) throw new Error(`Не удалось найти населённый пункт (ошибка ${response.status}).`);
-  const data = await response.json() as GeocodingResponse;
+  const data = await fetchJson<GeocodingResponse>(`${GEOCODING_URL}?${params.toString()}`);
   return (data.results ?? []).filter(place =>
     Number.isFinite(place.latitude) && Number.isFinite(place.longitude) && !!place.name
   );
@@ -77,19 +94,27 @@ export async function loadWeatherForecast(place: WeatherPlace): Promise<WeatherF
   const params = new URLSearchParams({
     latitude: String(place.latitude),
     longitude: String(place.longitude),
-    current: 'temperature_2m,relative_humidity_2m,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m',
+    current: 'temperature_2m,relative_humidity_2m,surface_pressure,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m',
     hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max',
     forecast_days: '7',
     timezone: 'auto'
   });
-  const response = await fetch(`${FORECAST_URL}?${params.toString()}`);
-  if (!response.ok) throw new Error(`Не удалось загрузить прогноз погоды (ошибка ${response.status}).`);
-  const data = await response.json() as ForecastResponse;
+  const data = await fetchJson<ForecastResponse>(`${FORECAST_URL}?${params.toString()}`);
   if (data.error || !data.current || !data.hourly || !data.daily) {
     throw new Error(data.reason || 'Сервис погоды вернул неполные данные.');
   }
-  return { place, fetchedAt: new Date().toISOString(), current: data.current, hourly: data.hourly, daily: data.daily };
+  const current = data.current;
+  if (!Number.isFinite(current.temperature_2m) ||
+      !Number.isFinite(current.relative_humidity_2m) ||
+      !Number.isFinite(current.weather_code)) {
+    throw new Error('Сервис погоды вернул некорректные текущие показатели.');
+  }
+  if (!Array.isArray(data.hourly.time) || !Array.isArray(data.daily.time) ||
+      data.hourly.time.length === 0 || data.daily.time.length === 0) {
+    throw new Error('Сервис погоды вернул неполный прогноз.');
+  }
+  return { place, fetchedAt: new Date().toISOString(), current, hourly: data.hourly, daily: data.daily };
 }
 
 export function weatherDescription(code: number, isDay = true): string {
