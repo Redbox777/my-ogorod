@@ -62,6 +62,8 @@ jobs:
           const report = JSON.parse(fs.readFileSync('npm-audit-production.json', 'utf8'));
           console.log('Production dependency audit summary:', JSON.stringify(report.metadata?.vulnerabilities ?? {}));
           NODE
+      - name: Fail on high-severity production vulnerabilities
+        run: npm audit --omit=dev --audit-level=high
       - run: npx expo install --check
       - run: npm run typecheck
 
