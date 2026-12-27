@@ -12,7 +12,7 @@ export type WeatherCurrent = {
   time: string;
   temperature_2m: number;
   relative_humidity_2m: number;
-  surface_pressure?: number;
+  pressure_msl?: number;
   apparent_temperature: number;
   is_day: number;
   precipitation: number;
@@ -94,7 +94,7 @@ export async function loadWeatherForecast(place: WeatherPlace): Promise<WeatherF
   const params = new URLSearchParams({
     latitude: String(place.latitude),
     longitude: String(place.longitude),
-    current: 'temperature_2m,relative_humidity_2m,surface_pressure,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m',
+    current: 'temperature_2m,relative_humidity_2m,pressure_msl,apparent_temperature,is_day,precipitation,weather_code,wind_speed_10m,wind_direction_10m',
     hourly: 'temperature_2m,precipitation_probability,precipitation,weather_code,wind_speed_10m',
     daily: 'weather_code,temperature_2m_max,temperature_2m_min,precipitation_probability_max,precipitation_sum,sunrise,sunset,uv_index_max',
     forecast_days: '7',
