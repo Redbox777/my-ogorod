@@ -66,7 +66,7 @@ jobs:
       - run: npm run typecheck
 
   build-standalone-apk:
-    name: Build standalone Android APK
+    name: Build temporary debug-signed Android APK
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -240,11 +240,11 @@ jobs:
         working-directory: android-app/android
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleRelease
-      - name: Upload APK artifact
+          ./gradlew --no-daemon assembleDebug
+      - name: Upload temporary debug APK artifact
         uses: actions/upload-artifact@v4
         with:
-          name: my-ogorod-android-test
-          path: android-app/android/app/build/outputs/apk/release/app-release.apk
+          name: my-ogorod-android-debug-test
+          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
