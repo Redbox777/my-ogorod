@@ -11,6 +11,20 @@ const CACHE_KEY = 'weather_forecast_cache_v1';
 const label = (p: WeatherPlace) => [p.name, p.admin1, p.country].filter(Boolean).join(', ');
 const temp = (n: number) => `${Math.round(n)}°`;
 
+async function withTimeout<T>(promise: Promise<T>, milliseconds: number, message: string): Promise<T> {
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  try {
+    return await Promise.race([
+      promise,
+      new Promise<never>((_, reject) => {
+        timer = setTimeout(() => reject(new Error(message)), milliseconds);
+      })
+    ]);
+  } finally {
+    if (timer) clearTimeout(timer);
+  }
+}
+
 export default function WeatherScreen() {
   const { colors, language, t } = useAppTheme();
   const [query, setQuery] = useState('');
@@ -31,17 +45,25 @@ export default function WeatherScreen() {
     let alive = true;
     Promise.all([readAppSetting(PLACE_KEY), readAppSetting(CACHE_KEY)]).then(([savedPlace, cached]) => {
       if (!alive) return;
+      let storedPlace: WeatherPlace | null = null;
       if (savedPlace) {
-        try { setPlace(JSON.parse(savedPlace) as WeatherPlace); }
-        catch (e) { void recordDiagnostic('weather.place_cache', e); }
+        try {
+          storedPlace = JSON.parse(savedPlace) as WeatherPlace;
+          setPlace(storedPlace);
+        } catch (e) { void recordDiagnostic('weather.place_cache', e); }
       }
       if (cached) {
         try {
           const saved = JSON.parse(cached) as WeatherForecast;
-          if (saved?.place && saved?.current && saved?.hourly && saved?.daily) {
+          const samePlace = !storedPlace || (
+            saved?.place?.latitude === storedPlace.latitude &&
+            saved?.place?.longitude === storedPlace.longitude
+          );
+          if (samePlace && saved?.place && saved?.current && saved?.hourly && saved?.daily) {
             setForecast(saved);
             setUpdated(saved.fetchedAt ?? '');
             setOffline(true);
+            if (!storedPlace) setPlace(saved.place);
           }
         } catch (e) { void recordDiagnostic('weather.cache', e); }
       }
@@ -107,6 +129,13 @@ export default function WeatherScreen() {
   const choose = async (selected: WeatherPlace) => {
     setPlaces([]);
     setQuery('');
+    const samePlace = forecast?.place.latitude === selected.latitude &&
+      forecast?.place.longitude === selected.longitude;
+    if (!samePlace) {
+      setForecast(null);
+      setUpdated('');
+      setOffline(false);
+    }
     setPlace(selected);
     setInitialRefreshStarted(true);
     await refresh(selected);
@@ -123,19 +152,24 @@ export default function WeatherScreen() {
       if (permission.status !== 'granted') {
         throw new Error('Доступ к геопозиции не разрешён. Можно выбрать населённый пункт вручную.');
       }
-      const position = await Promise.race([
+      const position = await withTimeout(
         Location.getCurrentPositionAsync({
           accuracy: Location.Accuracy.Balanced,
           mayShowUserSettingsDialog: true
         }),
-        new Promise<never>((_, reject) => setTimeout(() => reject(new Error('Не удалось определить GPS за 15 секунд. Проверьте геолокацию устройства и попробуйте ещё раз.')), 15_000))
-      ]);
+        15_000,
+        'Не удалось определить местоположение за 15 секунд. Проверьте геолокацию устройства и попробуйте ещё раз.'
+      );
       let locality: Location.LocationGeocodedAddress | null = null;
       try {
-        const addresses = await Location.reverseGeocodeAsync({
-          latitude: position.coords.latitude,
-          longitude: position.coords.longitude
-        });
+        const addresses = await withTimeout(
+          Location.reverseGeocodeAsync({
+            latitude: position.coords.latitude,
+            longitude: position.coords.longitude
+          }),
+          8_000,
+          'Не удалось определить название населённого пункта.'
+        );
         locality = addresses[0] ?? null;
       } catch (e) { void recordDiagnostic('weather.reverse_geocode', e); }
       const selected: WeatherPlace = {
@@ -146,6 +180,13 @@ export default function WeatherScreen() {
         latitude: position.coords.latitude,
         longitude: position.coords.longitude
       };
+      const samePlace = forecast?.place.latitude === selected.latitude &&
+        forecast?.place.longitude === selected.longitude;
+      if (!samePlace) {
+        setForecast(null);
+        setUpdated('');
+        setOffline(false);
+      }
       setPlace(selected);
       setPlaces([]);
       setQuery('');
@@ -322,7 +363,7 @@ const s = StyleSheet.create({
   feels: { fontSize: 18, fontWeight: '800' },
   hint: { fontSize: 12, lineHeight: 18 },
   metricsGrid: { borderTopWidth: 1, borderColor: 'transparent', marginTop: 8, paddingTop: 12, flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
-  metric: { width: '48%', minHeight: 82, borderRadius: 13, borderWidth: 1, padding: 10, gap: 3 },
+  metric: { width: '47%', minHeight: 82, borderRadius: 13, borderWidth: 1, padding: 10, gap: 3 },
   metricIcon: { fontSize: 15 },
   updateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 },
   refreshButton: { borderRadius: 10, paddingHorizontal: 11, paddingVertical: 8, minHeight: 34, justifyContent: 'center' },
