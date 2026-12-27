@@ -9,6 +9,12 @@
     "plugins": [
       "expo-router",
       "expo-notifications",
+      [
+        "expo-location",
+        {
+          "locationWhenInUsePermission": "Разрешите доступ к местоположению, чтобы показать погоду рядом с вами."
+        }
+      ],
       "expo-file-system",
       [
         "expo-splash-screen",
