@@ -40,6 +40,7 @@ export default function WeatherScreen() {
   const [ready, setReady] = useState(false);
   const [initialRefreshStarted, setInitialRefreshStarted] = useState(false);
   const requestId = useRef(0);
+  const searchRequestId = useRef(0);
 
   useEffect(() => {
     let alive = true;
@@ -85,10 +86,15 @@ export default function WeatherScreen() {
       setPlace(selected);
       setUpdated(result.fetchedAt);
       setOffline(false);
-      await Promise.all([
+      const persistence = await Promise.allSettled([
         saveAppSetting(PLACE_KEY, JSON.stringify(selected)),
         saveAppSetting(CACHE_KEY, JSON.stringify(result))
       ]);
+      persistence.forEach((item, index) => {
+        if (item.status === 'rejected') {
+          void recordDiagnostic(index === 0 ? 'weather.save_place' : 'weather.save_cache', item.reason);
+        }
+      });
     } catch (e) {
       if (currentRequest !== requestId.current) return;
       setError(e instanceof Error ? e.message : 'Не удалось загрузить прогноз.');
@@ -114,16 +120,21 @@ export default function WeatherScreen() {
       setError('Введите не менее двух букв названия.');
       return;
     }
+    const currentSearch = ++searchRequestId.current;
     setSearching(true);
     setError('');
     try {
       const found = await searchWeatherPlaces(query);
+      if (currentSearch !== searchRequestId.current) return;
       setPlaces(found);
       if (!found.length) setError('Населённый пункт не найден. Попробуйте другое написание.');
     } catch (e) {
+      if (currentSearch !== searchRequestId.current) return;
       setError(e instanceof Error ? e.message : 'Не удалось выполнить поиск.');
       void recordDiagnostic('weather.search', e);
-    } finally { setSearching(false); }
+    } finally {
+      if (currentSearch === searchRequestId.current) setSearching(false);
+    }
   };
 
   const choose = async (selected: WeatherPlace) => {
