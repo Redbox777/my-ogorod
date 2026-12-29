@@ -8,6 +8,7 @@ import { useAppTheme } from '../../src/garden/theme';
 
 const PLACE_KEY = 'weather_place_v1';
 const CACHE_KEY = 'weather_forecast_cache_v1';
+const CACHE_TTL_MS = 2 * 60 * 60 * 1000;
 const label = (p: WeatherPlace) => [p.name, p.admin1, p.country].filter(Boolean).join(', ');
 const temp = (n: number) => `${Math.round(n)}°`;
 
@@ -61,9 +62,13 @@ export default function WeatherScreen() {
             saved?.place?.longitude === storedPlace.longitude
           );
           if (samePlace && saved?.place && saved?.current && saved?.hourly && saved?.daily) {
+            const fetchedAtMs = Date.parse(saved.fetchedAt ?? '');
+            const cacheIsFresh = Number.isFinite(fetchedAtMs) &&
+              Date.now() - fetchedAtMs < CACHE_TTL_MS;
             setForecast(saved);
             setUpdated(saved.fetchedAt ?? '');
-            setOffline(true);
+            setOffline(!cacheIsFresh);
+            if (cacheIsFresh) setInitialRefreshStarted(true);
             if (!storedPlace) setPlace(saved.place);
           }
         } catch (e) { void recordDiagnostic('weather.cache', e); }
@@ -272,7 +277,7 @@ export default function WeatherScreen() {
           </View>
           <View style={[s.metricsGrid, { borderTopColor: colors.border }]}>
             <Metric icon="💧" label="Влажность" value={`${Math.round(forecast.current.relative_humidity_2m)}%`} colors={colors} />
-            <Metric icon="◉" label={Number.isFinite(forecast.current.pressure_msl) ? `Давление · ${Math.round(forecast.current.pressure_msl!)} гПа` : "Давление"} value={Number.isFinite(forecast.current.pressure_msl) ? `${Math.round(forecast.current.pressure_msl! * 0.750061683)} мм рт. ст.` : "—"} colors={colors} />
+            <Metric icon="◉" label="Атмосферное давление" value={Number.isFinite(forecast.current.pressure_msl) ? `${Math.round(forecast.current.pressure_msl!)} гПа` : "—"} colors={colors} />
             <Metric icon="🌧️" label="Осадки" value={`${forecast.current.precipitation} мм`} colors={colors} />
             <Metric icon="💨" label="Ветер" value={`${Math.round(forecast.current.wind_speed_10m)} км/ч ${formatWindDirection(forecast.current.wind_direction_10m)}`} colors={colors} />
           </View>
