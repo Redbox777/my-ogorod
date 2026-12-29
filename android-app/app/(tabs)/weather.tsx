@@ -237,16 +237,16 @@ export default function WeatherScreen() {
           </View>
           <Text style={s.pin}>⌖</Text>
         </View>
-        <Pressable onPress={() => void useGps()} disabled={locating || loading} style={[s.gpsButton, { backgroundColor: colors.primary, opacity: locating || loading ? 0.65 : 1 }]}>
+        <Pressable accessibilityRole="button" accessibilityLabel="Определить местоположение по GPS" onPress={() => void useGps()} disabled={locating || loading} style={[s.gpsButton, { backgroundColor: colors.primary, opacity: locating || loading ? 0.65 : 1 }]}>
           {locating ? <ActivityIndicator color={colors.primaryText} /> : <Text style={[s.gpsText, { color: colors.primaryText }]}>⌖  Определить по GPS</Text>}
         </Pressable>
         <View style={s.searchRow}>
-          <TextInput value={query} onChangeText={setQuery} onSubmitEditing={() => void search()} returnKeyType="search" placeholder="Город или посёлок вручную" placeholderTextColor={colors.muted} style={[s.input, { color: colors.text, backgroundColor: colors.input, borderColor: colors.inputBorder }]} />
-          <Pressable onPress={() => void search()} disabled={searching} style={[s.searchButton, { backgroundColor: colors.subtle }]}>
+          <TextInput accessibilityLabel="Поиск населённого пункта для прогноза погоды" value={query} onChangeText={setQuery} onSubmitEditing={() => void search()} returnKeyType="search" placeholder="Город или посёлок вручную" placeholderTextColor={colors.muted} style={[s.input, { color: colors.text, backgroundColor: colors.input, borderColor: colors.inputBorder }]} />
+          <Pressable accessibilityRole="button" accessibilityLabel="Найти населённый пункт" onPress={() => void search()} disabled={searching} style={[s.searchButton, { backgroundColor: colors.subtle }]}>
             {searching ? <ActivityIndicator color={colors.accent} /> : <Text style={{ color: colors.accent, fontWeight: '800' }}>Найти</Text>}
           </Pressable>
         </View>
-        {places.map(p => <Pressable key={String(p.id) + p.latitude} onPress={() => void choose(p)} style={[s.option, { borderTopColor: colors.border }]}>
+        {places.map(p => <Pressable key={String(p.id) + p.latitude} accessibilityRole="button" accessibilityLabel={`Выбрать ${label(p)}`} onPress={() => void choose(p)} style={[s.option, { borderTopColor: colors.border }]}>
           <Text style={[s.optionText, { color: colors.text }]}>{label(p)}</Text>
           <Text style={{ color: colors.accent, fontWeight: '800' }}>Выбрать</Text>
         </Pressable>)}
@@ -283,7 +283,7 @@ export default function WeatherScreen() {
           </View>
           <View style={s.updateRow}>
             <Text style={[s.small, { color: colors.muted }]}>{offline ? 'Офлайн · сохранённые данные' : 'Обновлено'}{updated ? ` · ${formatWeatherDate(updated, { day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : ''}</Text>
-            <Pressable onPress={() => place && void refresh(place)} disabled={loading} style={[s.refreshButton, { backgroundColor: colors.subtle }]}>
+            <Pressable accessibilityRole="button" accessibilityLabel="Обновить прогноз погоды" onPress={() => place && void refresh(place)} disabled={loading} style={[s.refreshButton, { backgroundColor: colors.subtle }]}>
               {loading ? <ActivityIndicator color={colors.accent} size="small" /> : <Text style={{ color: colors.accent, fontWeight: '800' }}>↻ Обновить</Text>}
             </Pressable>
           </View>
@@ -360,12 +360,12 @@ const s = StyleSheet.create({
   sectionLabel: { fontSize: 9, fontWeight: '900', letterSpacing: 1.1 },
   locationName: { fontSize: 15, fontWeight: '800', marginTop: 3 },
   pin: { fontSize: 28, opacity: 0.8 },
-  gpsButton: { borderRadius: 12, paddingVertical: 13, alignItems: 'center', justifyContent: 'center', minHeight: 46 },
+  gpsButton: { borderRadius: 12, paddingVertical: 13, alignItems: 'center', justifyContent: 'center', minHeight: 48 },
   gpsText: { fontSize: 13, fontWeight: '900' },
   searchRow: { flexDirection: 'row', gap: 8 },
-  input: { flex: 1, minWidth: 0, borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 11, fontSize: 12 },
-  searchButton: { minWidth: 68, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
-  option: { borderTopWidth: 1, paddingTop: 10, flexDirection: 'row', gap: 8, justifyContent: 'space-between' },
+  input: { flex: 1, minWidth: 0, minHeight: 46, borderWidth: 1, borderRadius: 11, paddingHorizontal: 11, paddingVertical: 11, fontSize: 13 },
+  searchButton: { minWidth: 72, minHeight: 46, borderRadius: 11, alignItems: 'center', justifyContent: 'center', paddingHorizontal: 12 },
+  option: { borderTopWidth: 1, paddingTop: 10, minHeight: 46, flexDirection: 'row', gap: 8, justifyContent: 'space-between', alignItems: 'center' },
   optionText: { flex: 1, fontSize: 12, lineHeight: 18 },
   messageCard: { borderWidth: 1, borderRadius: 13, padding: 12, gap: 5 },
   hero: { borderWidth: 1, borderRadius: 20, padding: 16, gap: 8 },
@@ -382,7 +382,7 @@ const s = StyleSheet.create({
   metric: { width: '47%', minHeight: 82, borderRadius: 13, borderWidth: 1, padding: 10, gap: 3 },
   metricIcon: { fontSize: 15 },
   updateRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', gap: 8, marginTop: 4 },
-  refreshButton: { borderRadius: 10, paddingHorizontal: 11, paddingVertical: 8, minHeight: 34, justifyContent: 'center' },
+  refreshButton: { borderRadius: 10, paddingHorizontal: 12, paddingVertical: 9, minHeight: 44, justifyContent: 'center' },
   card: { borderWidth: 1, borderRadius: 16, padding: 14, gap: 10 },
   heading: { fontSize: 16, fontWeight: '800' },
   hours: { gap: 8, paddingVertical: 3 },
