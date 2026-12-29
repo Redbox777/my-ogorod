@@ -105,8 +105,8 @@ export default function HomeScreen() {
         </Pressable>)}
       </View>
 
-      <Pressable onPress={() => router.push('/weather')} style={[styles.weatherCard,{backgroundColor:colors.surfaceAlt}]}>
-        <View style={[styles.weatherIcon,{backgroundColor:colors.surface}]}><Ionicons name="cloud-outline" size={25} color="#477A45"/></View>
+      <Pressable accessibilityRole="button" accessibilityLabel="Открыть прогноз погоды для огорода" onPress={() => router.push('/weather')} style={[styles.weatherCard,{backgroundColor:colors.surfaceAlt}]}>
+        <View style={[styles.weatherIcon,{backgroundColor:colors.surface}]}><Ionicons name="cloud-outline" size={25} color={colors.accent}/></View>
         <View style={styles.flex}><Text style={[styles.weatherTitle,{color:colors.text}]}>{language === 'ru' ? 'Погода для вашего участка' : 'Weather for your garden'}</Text><Text style={[styles.muted,{color:colors.textSecondary}]}>{language === 'ru' ? 'Открыть прогноз и условия для работ' : 'Open forecast and gardening conditions'}</Text></View>
         <Ionicons name="chevron-forward" size={19} color={colors.muted}/>
       </Pressable>
@@ -131,6 +131,6 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) { return
   grid:{flexDirection:'row',flexWrap:'wrap',gap:10},tile:{width:'48%',flexGrow:1,backgroundColor: colors.surface,borderRadius:17,padding:14,borderWidth:1,borderColor: colors.border,minHeight:126,gap:5},
   pressed:{opacity:.78,transform:[{scale:.985}]},tileIcon:{width:39,height:39,borderRadius:13,backgroundColor: colors.surfaceAlt,alignItems:'center',justifyContent:'center',marginBottom:3},
   tileTitle:{color: colors.text,fontSize:14,fontWeight:'800'},tileSub:{color: colors.muted,fontSize:10,lineHeight:15},tileArrow:{position:'absolute',right:13,top:15},
-  weatherCard:{backgroundColor: colors.surfaceAlt,borderRadius:17,padding:14,flexDirection:'row',alignItems:'center',gap:12},weatherIcon:{width:43,height:43,borderRadius:14,backgroundColor: colors.surface,alignItems:'center',justifyContent:'center'},weatherTitle:{color: colors.text,fontWeight:'800',fontSize:13},
+  weatherCard:{backgroundColor: colors.surfaceAlt,borderRadius:17,padding:14,minHeight:72,flexDirection:'row',alignItems:'center',gap:12},weatherIcon:{width:43,height:43,borderRadius:14,backgroundColor: colors.surface,alignItems:'center',justifyContent:'center'},weatherTitle:{color: colors.text,fontWeight:'800',fontSize:13},
   footer:{color: colors.muted,fontSize:10,lineHeight:15,textAlign:'center',paddingHorizontal:10}
 }); }
