@@ -198,7 +198,7 @@ export default function BedsScreen() {
         </View>
         <View style={styles.field}>
           <Text style={[styles.label,{color:colors.textSecondary}]}>Культура из справочника *</Text>
-          <TextInput value={catalogSearch} onChangeText={setCatalogSearch} placeholder="Найти: томат, огурец, морковь..." placeholderTextColor="#A0AA9A" style={[styles.input,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]} />
+          <TextInput value={catalogSearch} onChangeText={setCatalogSearch} placeholder="Найти: томат, огурец, морковь..." placeholderTextColor={colors.muted} style={[styles.input,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]} />
           <View style={[styles.catalogOptions,{backgroundColor:colors.surface,borderColor:colors.border}]}>
             {catalog.filter(item => item.name.toLocaleLowerCase('ru-RU').includes(catalogSearch.trim().toLocaleLowerCase('ru-RU'))).slice(0, 30).map(item =>
               <Pressable key={item.id} onPress={() => { setSelectedCropCatalogId(item.id); setCropName(item.name); }} style={[styles.catalogOption, selectedCropCatalogId === item.id && styles.catalogOptionSelected]}>
