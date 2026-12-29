@@ -63,8 +63,9 @@ export default function WeatherScreen() {
           );
           if (samePlace && saved?.place && saved?.current && saved?.hourly && saved?.daily) {
             const fetchedAtMs = Date.parse(saved.fetchedAt ?? '');
+            const cacheAgeMs = Date.now() - fetchedAtMs;
             const cacheIsFresh = Number.isFinite(fetchedAtMs) &&
-              Date.now() - fetchedAtMs < CACHE_TTL_MS;
+              cacheAgeMs >= 0 && cacheAgeMs < CACHE_TTL_MS;
             setForecast(saved);
             setUpdated(saved.fetchedAt ?? '');
             setOffline(!cacheIsFresh);
