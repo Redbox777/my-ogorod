@@ -64,20 +64,34 @@ const FORECAST_URL = 'https://api.open-meteo.com/v1/forecast';
 const REQUEST_TIMEOUT_MS = 10_000;
 
 async function fetchJson<T>(url: string): Promise<T> {
-  const controller = new AbortController();
-  const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
-  try {
-    const response = await fetch(url, { signal: controller.signal });
-    if (!response.ok) throw new Error(`Сервис погоды ответил с ошибкой (${response.status}).`);
-    return await response.json() as T;
-  } catch (error) {
-    if (error instanceof Error && error.name === 'AbortError') {
-      throw new Error('Сервис погоды не ответил за 10 секунд. Проверьте интернет и попробуйте ещё раз.');
+  let lastError: unknown;
+  for (let attempt = 1; attempt <= 2; attempt++) {
+    const controller = new AbortController();
+    const timeout = setTimeout(() => controller.abort(), REQUEST_TIMEOUT_MS);
+    try {
+      const response = await fetch(url, { signal: controller.signal });
+      if (!response.ok) {
+        const failure = Object.assign(
+          new Error(`Сервис погоды ответил с ошибкой (${response.status}).`),
+          { statusCode: response.status }
+        );
+        if (response.status !== 429 && response.status < 500) throw failure;
+        lastError = failure;
+      } else {
+        return await response.json() as T;
+      }
+    } catch (error) {
+      const status = (error as { statusCode?: number })?.statusCode;
+      if (status !== undefined && status !== 429 && status < 500) throw error;
+      lastError = controller.signal.aborted
+        ? new Error('Сервис погоды не ответил за 10 секунд. Проверьте интернет и попробуйте ещё раз.')
+        : error;
+    } finally {
+      clearTimeout(timeout);
     }
-    throw error;
-  } finally {
-    clearTimeout(timeout);
+    if (attempt < 2) await new Promise(resolve => setTimeout(resolve, 500 * attempt));
   }
+  throw lastError instanceof Error ? lastError : new Error('Не удалось получить данные о погоде.');
 }
 
 export async function searchWeatherPlaces(query: string): Promise<WeatherPlace[]> {
