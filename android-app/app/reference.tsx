@@ -52,7 +52,7 @@ export default function ReferenceScreen() {
         <Text style={[styles.filterText,{color:category===item?colors.primaryText:colors.textSecondary}, category === item && styles.filterTextActive]}>{language === 'ru' ? item : (categoryEnglish[item] ?? item)}</Text>
       </Pressable>)}
     </ScrollView>
-    {loading ? <ActivityIndicator color="#477A45" style={styles.loader} /> :
+    {loading ? <ActivityIndicator color={colors.primary} style={styles.loader} /> :
       error ? <Text style={[styles.error,{color:colors.danger}]}>{error}</Text> :
       <ScrollView contentContainerStyle={styles.list} showsVerticalScrollIndicator={false}>
         <Text style={[styles.count,{color:colors.muted}]}>{language === 'ru' ? 'Культур в справочнике:' : 'Crops in reference:'} {filtered.length}</Text>
