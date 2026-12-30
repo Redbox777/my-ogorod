@@ -277,6 +277,17 @@ export async function restoreGardenBackup(input:unknown) {
         row.crop_name??'',row.bed_name??'',row.task_date,row.status??'planned',
         row.created_at??new Date().toISOString(),row.updated_at??new Date().toISOString());
     }
+
+    // Verify the restored relational structure before committing. Any failure
+    // throws inside the transaction, so SQLite rolls back and preserves old data.
+    const foreignKeyViolations = await db.getAllAsync('PRAGMA foreign_key_check');
+    if (foreignKeyViolations.length > 0) {
+      throw new Error('В резервной копии нарушены связи между записями. Исходные данные сохранены.');
+    }
+    const integrity = await db.getFirstAsync<{ integrity_check: string }>('PRAGMA integrity_check');
+    if (integrity?.integrity_check !== 'ok') {
+      throw new Error('Проверка целостности базы после восстановления не пройдена. Исходные данные сохранены.');
+    }
   });
 }
 
