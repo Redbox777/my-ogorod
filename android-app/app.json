@@ -2,7 +2,7 @@
   "expo": {
     "name": "Мой огород",
     "slug": "my-ogorod",
-    "version": "0.9.0",
+    "version": "1.0.0",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "myogorod",
@@ -58,7 +58,7 @@
     ],
     "android": {
       "package": "ru.myogorod.app",
-      "versionCode": 9,
+      "versionCode": 10,
       "adaptiveIcon": {
         "backgroundColor": "#F1F5E9",
         "foregroundImage": "./assets/icon.png"
