@@ -2,7 +2,7 @@
   "expo": {
     "name": "Мой огород",
     "slug": "my-ogorod",
-    "version": "1.0.0",
+    "version": "1.0.1",
     "orientation": "portrait",
     "userInterfaceStyle": "automatic",
     "scheme": "myogorod",
@@ -54,11 +54,19 @@
             }
           ]
         }
+      ],
+      [
+        "expo-build-properties",
+        {
+          "android": {
+            "extraProguardRules": "-keep class * extends androidx.room.RoomDatabase { <init>(); }\\n-keep class * extends androidx.work.InputMerger { <init>(); }"
+          }
+        }
       ]
     ],
     "android": {
       "package": "ru.myogorod.app",
-      "versionCode": 10,
+      "versionCode": 11,
       "adaptiveIcon": {
         "backgroundColor": "#F1F5E9",
         "foregroundImage": "./assets/icon.png"
