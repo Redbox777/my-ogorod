@@ -1,19 +1,46 @@
 # Мой огород — Android
 
-Native Android application built with React Native, Expo SDK 58 and TypeScript.
+Персональное русскоязычное Android-приложение для ведения огорода.
 
-## Implemented
-- Expo Router with a five-item bottom navigation: Home, Garden, Calendar, Diary, More.
-- Local SQLite database with schema migration; no account or mandatory network connection.
-- Beds and plantings CRUD, expanded crop reference catalog (31 cultures), calculated calendar events and local reminders.\n- Crop reference cards include sowing, spacing, light, watering, soil, harvest, temperature, common diseases, pests, companion planting and rotation notes where available.\n- SQLite schema v8 adds agronomy fields without rebuilding existing user data; backups retain the expanded catalog fields.
-- Diary notes CRUD.
-- Display name preference.
-- JSON backup export and restore for beds, crops, crop catalog, plantings, completed calendar tasks, settings and diary notes.
-- Local diagnostic journal and SQLite health check.
-- Home dashboard with live local counts, today's calculated tasks and navigation shortcuts.
+## Текущий проект
 
-## Setup
-Node.js 22.13+.
+- Путь: `android-app/`.
+- Стек: React Native, Expo SDK 58, TypeScript, Expo Router.
+- Локальная база: SQLite `my-ogorod.db`, без обязательной регистрации и интернета.
+- Целевая версия: 1.0.0 / Android versionCode 10 (релиз-кандидат; статус стабильного релиза подтверждается только после проверок).
+- Основные функции: грядки, посадки, справочник культур, календарь, планировщик, дневник, погода, настройки, резервное копирование, диагностика.
+- Интерфейс 1.0: русский язык.
+- Полный редактор карты огорода — вне scope 1.0, зарезервирован для версии 2.0.
+
+## Документация — читать перед изменениями
+
+1. [AGENTS.md](AGENTS.md) — постоянные правила ИИ-разработки и ограничения.
+2. [PRD](docs/PRD.md) — назначение продукта, scope, требования и критерии приёмки.
+3. [ARCHITECTURE](docs/ARCHITECTURE.md) — слои, модули, потоки данных и запуск.
+4. [DATABASE](docs/DATABASE.md) — таблицы, поля, типы, связи, индексы, миграции и backup.
+5. [MODULES](docs/MODULES.md) — ответственность модулей и правила взаимодействия.
+6. [TEST_PLAN](docs/TEST_PLAN.md) — функциональные, интеграционные и device-level проверки.
+7. [RELEASE_CHECKLIST](docs/RELEASE_CHECKLIST.md) — релизные ворота.
+8. [OPEN_QUESTIONS_ALINA](docs/OPEN_QUESTIONS_ALINA.md) — вопросы для сбора обратной связи.
+
+## Что уже реализовано в исходном коде
+
+По текущему исходному дереву:
+- Expo Router с шестью вкладками: Главная, Грядки/Огород, Календарь, Дневник, Погода, Ещё.
+- SQLite с текущим user_version 8 и добавочными проверками существования колонок.
+- CRUD грядок, посадок и заметок дневника.
+- Справочник культур и расчёт календарных рекомендаций.
+- Локальный планировщик и уведомления.
+- Погодный сервис с ручным выбором места, GPS по запросу и локальным кэшем.
+- Резервное копирование и восстановление JSON.
+- Локальный журнал диагностики и экран проверки БД.
+- Два исходных Android widget-компонента.
+
+Наличие реализации в исходниках не означает, что каждая функция уже прошла проверку на физическом устройстве. Статус проверок ведётся в [TEST_PLAN](docs/TEST_PLAN.md).
+
+## Установка зависимостей и запуск
+
+Требуется Node.js 22.13+.
 
 ```bash
 cd android-app
@@ -23,7 +50,21 @@ npm run typecheck
 npx expo start
 ```
 
-## Important validation
-CI verifies dependency compatibility, TypeScript and release APK compilation. A successful cloud build does not replace installation and interaction testing on a physical Android device.
+Команды:
+- `npm run start` — запуск Expo.
+- `npm run android` — запуск Android через Expo CLI.
+- `npm run typecheck` — TypeScript без генерации файлов.
+- `npm run doctor` — Expo Doctor.
 
-The previous PWA remains in `my-ogorod-v1/` on `main`. Do not merge this Android branch into `main` as part of routine Android development.
+## Сборка и проверки
+
+GitHub Actions workflow находятся в корне репозитория: `.github/workflows/`.
+
+CI может проверить совместимость зависимостей, TypeScript и собрать APK. Успешная сборка не заменяет установку APK и проверку взаимодействий на реальном Android-устройстве.
+
+## Границы репозитория
+
+- Android-разработка ведётся в отдельной Android-ветке.
+- Старую PWA в `my-ogorod-v1/`, ветку `main` и стабильные ветки не менять без отдельного разрешения.
+- Не понижать Expo SDK 58.
+- Не добавлять облачную авторизацию/синхронизацию или крупные функции версии 2.0 в релиз 1.0.
