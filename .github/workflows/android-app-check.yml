@@ -152,14 +152,14 @@ jobs:
               if description is None:
                   raise SystemExit(f"Could not locate description for {task}")
 
-              lines.insert(description + 1, "  workingDir(expoWidgetsProjectRoot)\\n")
+              lines.insert(description + 1, "  workingDir(expoWidgetsProjectRoot)\n")
               print(f"{task}: configured app-root working directory.")
 
           updated = "".join(lines)
           for task in tasks:
               marker = f'def {task} = tasks.register("{task}", Exec) {{'
               start = updated.index(marker)
-              end = updated.find("\\ndef ", start + len(marker))
+              end = updated.find("\ndef ", start + len(marker))
               if end < 0:
                   end = len(updated)
               if "workingDir(expoWidgetsProjectRoot)" not in updated[start:end]:
@@ -221,7 +221,7 @@ jobs:
           ndk;$NDK_VERSION"
           fi
 
-          printf '%s\\n' "$PACKAGES" | while IFS= read -r package; do
+          printf '%s\n' "$PACKAGES" | while IFS= read -r package; do
             [ -z "$package" ] || sdkmanager "$package"
           done
 
