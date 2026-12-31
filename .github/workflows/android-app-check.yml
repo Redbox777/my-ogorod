@@ -1,7 +1,7 @@
 name: Android app checks and standalone APK
 
 concurrency:
-  group: android-app-check-v1.0-${{ github.ref }}
+  group: android-app-check-v1.0-${{ github.sha }}
   cancel-in-progress: true
 # Android 1.0.1 startup fix validation
 # Run CI against the complete current branch head.
