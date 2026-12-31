@@ -3,13 +3,13 @@ name: Android app checks and standalone APK
 concurrency:
   group: android-app-check-v1.0-${{ github.ref }}
   cancel-in-progress: false
-# Android 1.0 stability checks
+# Android 1.0.1 startup fix validation
 # Run CI against the complete current branch head.
 
 on:
   workflow_dispatch:
   push:
-    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7, android-v0.8, android-v0.9, android-v1.0, android-weather-audit, android-weather-ux, android-v1.0-final-polish]
+    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7, android-v0.8, android-v0.9, android-v1.0, android-weather-audit, android-weather-ux, android-v1.0-final-polish, android-v1.0.1-standalone-fix]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
@@ -68,7 +68,7 @@ jobs:
       - run: npm run typecheck
 
   build-standalone-apk:
-    name: Build temporary debug-signed Android APK
+    name: Build standalone Release APK (temporary debug signing)
     runs-on: ubuntu-latest
     timeout-minutes: 45
     defaults:
@@ -152,14 +152,14 @@ jobs:
               if description is None:
                   raise SystemExit(f"Could not locate description for {task}")
 
-              lines.insert(description + 1, "  workingDir(expoWidgetsProjectRoot)\n")
+              lines.insert(description + 1, "  workingDir(expoWidgetsProjectRoot)\\n")
               print(f"{task}: configured app-root working directory.")
 
           updated = "".join(lines)
           for task in tasks:
               marker = f'def {task} = tasks.register("{task}", Exec) {{'
               start = updated.index(marker)
-              end = updated.find("\ndef ", start + len(marker))
+              end = updated.find("\\ndef ", start + len(marker))
               if end < 0:
                   end = len(updated)
               if "workingDir(expoWidgetsProjectRoot)" not in updated[start:end]:
@@ -177,7 +177,6 @@ jobs:
       - name: Set up Android SDK command-line tools
         uses: android-actions/setup-android@v3
         with:
-          # setup-android@v3 defaults to the obsolete `tools` package, which sdkmanager no longer provides.
           packages: platform-tools
       - name: Install SDK packages declared by the generated Android project
         working-directory: android-app/android
@@ -203,9 +202,6 @@ jobs:
             exit 1
           fi
 
-          # Android API 37 is published as android-37.0, not android-37.
-          # AGP still resolves compileSdk 37 through the legacy android-37 directory,
-          # so install the real package and add a local directory symlink for compatibility.
           PLATFORM_VERSION="$COMPILE_SDK"
           if [ "$COMPILE_SDK" -ge 37 ]; then
             PLATFORM_VERSION="${COMPILE_SDK}.0"
@@ -225,7 +221,7 @@ jobs:
           ndk;$NDK_VERSION"
           fi
 
-          printf '%s\n' "$PACKAGES" | while IFS= read -r package; do
+          printf '%s\\n' "$PACKAGES" | while IFS= read -r package; do
             [ -z "$package" ] || sdkmanager "$package"
           done
 
@@ -238,15 +234,15 @@ jobs:
             ln -sfn "android-$PLATFORM_VERSION" "$PLATFORM_DIR/android-$COMPILE_SDK"
             ls -ld "$PLATFORM_DIR/android-$COMPILE_SDK"
           fi
-      - name: Build standalone release APK
+      - name: Build standalone Release APK with embedded JavaScript bundle
         working-directory: android-app/android
         run: |
           chmod +x ./gradlew
-          ./gradlew --no-daemon assembleDebug
-      - name: Upload temporary debug APK artifact
+          ./gradlew --no-daemon assembleRelease
+      - name: Upload standalone Release APK
         uses: actions/upload-artifact@v4
         with:
-          name: my-ogorod-android-debug-test
-          path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
+          name: my-ogorod-android-1.0.1-release-test
+          path: android-app/android/app/build/outputs/apk/release/app-release.apk
           if-no-files-found: error
           retention-days: 14
