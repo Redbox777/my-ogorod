@@ -78,6 +78,7 @@
     "experiments": {
       "typedRoutes": true
     },
-    "icon": "./assets/icon.png"
+    "icon": "./assets/icon.png",
+    "description": "Офлайн-планировщик, календарь и дневник огорода."
   }
 }
