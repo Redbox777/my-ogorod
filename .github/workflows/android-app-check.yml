@@ -250,3 +250,63 @@ jobs:
           path: android-app/android/app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 14
+
+
+  emulator-startup-smoke:
+    name: Install APK and verify Android startup in emulator
+    needs: build-standalone-apk
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - name: Download the APK built by this workflow
+        uses: actions/download-artifact@v4
+        with:
+          name: my-ogorod-android-debug-test
+          path: artifacts
+      - name: Boot Android emulator, install and launch app
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            set -euo pipefail
+            APK="$(find artifacts -name '*.apk' -print -quit)"
+            test -n "$APK"
+            echo "Installing: $APK"
+            adb install "$APK"
+            adb shell monkey -p ru.myogorod.app 1
+            sleep 45
+            adb logcat -d -t 4000 > startup-logcat.txt
+            adb shell dumpsys activity activities > startup-activities.txt
+            adb shell uiautomator dump /sdcard/my-ogorod-window.xml >/dev/null
+            adb shell cat /sdcard/my-ogorod-window.xml > startup-window.xml
+            echo "---- Resumed activity ----"
+            grep -E 'mResumedActivity|topResumedActivity' startup-activities.txt | tail -10
+            echo "---- Visible app UI ----"
+            grep -Eo 'text="[^"]+"' startup-window.xml | head -80 || true
+            if grep -Eq 'FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)|Unable to load script' startup-logcat.txt; then
+              echo "A fatal Android/React Native startup error was found."
+              grep -E -C 4 'FATAL EXCEPTION|ReactNativeJS.*(Error|Exception)|Unable to load script' startup-logcat.txt | tail -160
+              exit 1
+            fi
+            if ! grep -Eq 'МОЙ ОГОРОД|Доброе утро|Добрый день|Добрый вечер|План на сегодня' startup-window.xml; then
+              echo "The expected Home screen text was not rendered after launch."
+              echo "---- Last logcat lines ----"
+              tail -250 startup-logcat.txt
+              exit 1
+            fi
+            echo "PASS: the app launched and the Home screen rendered in the Android emulator."
+      - name: Upload emulator startup diagnostics
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: my-ogorod-startup-diagnostics
+          path: |
+            startup-logcat.txt
+            startup-activities.txt
+            startup-window.xml
+          if-no-files-found: warn
+          retention-days: 14
