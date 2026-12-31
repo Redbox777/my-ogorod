@@ -222,7 +222,7 @@ jobs:
           fi
 
           printf '%s\n' "$PACKAGES" | while IFS= read -r package; do
-            [ -z "$package" ] || sdkmanager "$package"
+            [ -z "$package" ] || timeout 15m sdkmanager "$package" < <(yes)
           done
 
           if [ "$PLATFORM_VERSION" != "$COMPILE_SDK" ]; then
