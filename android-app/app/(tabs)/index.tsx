@@ -4,13 +4,37 @@ import { useFocusEffect, router } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { getDatabase } from '../../src/garden/database';
 import { listGardenPlannerTasks, recordDiagnostic } from '../../src/garden/repository';
-import { buildPlantingEvents, sortGardenEvents, formatGardenDate } from '../../src/garden/calendarEngine';
 import type { Planting } from '../../src/garden/types';
 import { useAppTheme } from '../../src/garden/theme';
-import GardenSummaryWidget from '../../src/widgets/GardenSummaryWidget';
-import GardenTasksWidget from '../../src/widgets/GardenTasksWidget';
 
 type HomeData = { name: string; beds: number; plantings: number; notes: number; today: { title: string; crop: string; date: string; completed:boolean }[] };
+
+async function updateHomeWidgets(snapshot: {
+  bedCount: number; plantingCount: number; noteCount: number;
+  taskCount: number; firstTaskTitle: string; language: 'ru';
+}) {
+  try {
+    // Widgets are optional integrations: load them after the Home screen has rendered.
+    const [{ default: summaryWidget }, { default: tasksWidget }] = await Promise.all([
+      import('../../src/widgets/GardenSummaryWidget'),
+      import('../../src/widgets/GardenTasksWidget')
+    ]);
+    summaryWidget.updateSnapshot({
+      bedCount: snapshot.bedCount,
+      plantingCount: snapshot.plantingCount,
+      noteCount: snapshot.noteCount,
+      language: snapshot.language
+    });
+    tasksWidget.updateSnapshot({
+      taskCount: snapshot.taskCount,
+      firstTaskTitle: snapshot.firstTaskTitle,
+      language: snapshot.language
+    });
+  } catch (error) {
+    // A widget failure must never block the core garden app.
+    void recordDiagnostic('widgets.update', error);
+  }
+}
 
 function todayIso() {
   const d = new Date();
@@ -26,9 +50,13 @@ export default function HomeScreen() {
   const styles = createStyles(colors);
   const [data, setData] = useState<HomeData>({ name: 'Лина', beds: 0, plantings: 0, notes: 0, today: [] });
   const [loading, setLoading] = useState(true);
+  const [loadError, setLoadError] = useState('');
+  const [reloadKey, setReloadKey] = useState(0);
 
   useFocusEffect(useCallback(() => {
     let active = true;
+    setLoading(true);
+    setLoadError('');
     (async () => {
       try {
         const db = await getDatabase();
@@ -47,20 +75,31 @@ export default function HomeScreen() {
         const today = todayIso();
         const todaysTasks = plannerTasks.filter(task => task.task_date === today).slice(0, 6);
         const activeTodayTasks = plannerTasks.filter(task => task.task_date === today && task.status !== 'completed');
-        GardenSummaryWidget.updateSnapshot({ bedCount: beds?.count ?? 0, plantingCount: plantings.length, noteCount: notes?.count ?? 0, language });
-        GardenTasksWidget.updateSnapshot({ taskCount: activeTodayTasks.length, firstTaskTitle: activeTodayTasks[0]?.title ?? '', language });
+        void updateHomeWidgets({
+          bedCount: beds?.count ?? 0,
+          plantingCount: plantings.length,
+          noteCount: notes?.count ?? 0,
+          taskCount: activeTodayTasks.length,
+          firstTaskTitle: activeTodayTasks[0]?.title ?? '',
+          language
+        });
         if (active) setData({
           name: nameRow?.setting_value?.trim() || 'Лина',
           beds: beds?.count ?? 0, plantings: plantings.length, notes: notes?.count ?? 0,
           today: todaysTasks.map(task => ({ title: task.title, crop: [task.crop_name,task.bed_name].filter(Boolean).join(' · ') || (task.source === 'manual' ? 'Моя задача' : 'Работа по посадке'), date: task.task_date, completed: task.status === 'completed' }))
         });
       } catch (error) {
-        await recordDiagnostic('home.load', error);
-        if (active) setData(current => ({ ...current, today: [] }));
+        const message = error instanceof Error ? error.message : 'Не удалось открыть локальную базу данных.';
+        // Do not await diagnostic persistence here: SQLite may be the failing subsystem.
+        void recordDiagnostic('home.load', error);
+        if (active) {
+          setLoadError(message);
+          setData(current => ({ ...current, today: [] }));
+        }
       } finally { if (active) setLoading(false); }
     })();
     return () => { active = false; };
-  }, [language]));
+  }, [language, reloadKey]));
 
   const dateLabel = new Date().toLocaleDateString(language === 'ru' ? 'ru-RU' : 'en-GB', { weekday: 'long', day: 'numeric', month: 'long' });
   const quick = [
@@ -89,6 +128,13 @@ export default function HomeScreen() {
         </View>
       </View>
 
+      {loadError ? <View style={[styles.panel,{backgroundColor:colors.surface,borderColor:colors.danger}]}>
+        <Text style={[styles.emptyTitle,{color:colors.danger}]}>Не удалось загрузить данные огорода</Text>
+        <Text style={[styles.muted,{color:colors.textSecondary}]}>{loadError}</Text>
+        <Pressable accessibilityRole="button" onPress={() => setReloadKey(value => value + 1)}>
+          <Text style={[styles.link,{color:colors.accent}]}>Повторить загрузку</Text>
+        </Pressable>
+      </View> : null}
       <View style={styles.sectionHeader}><Text style={[styles.sectionTitle,{color:colors.text}]}>{language === 'ru' ? 'План на сегодня' : 'Today’s plan'}</Text><Pressable onPress={() => router.push('/planner')}><Text style={[styles.link,{color:colors.accent}]}>{t('planner')}</Text></Pressable></View>
       <View style={[styles.panel,{backgroundColor:colors.surface,borderColor:colors.border}]}>
         {loading ? <Text style={[styles.muted,{color:colors.textSecondary}]}>{language === 'ru' ? 'Загружаем ваш план…' : 'Loading your plan…'}</Text> : data.today.length ? data.today.map((item, index) => (
