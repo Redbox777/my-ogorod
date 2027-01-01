@@ -9,7 +9,7 @@ concurrency:
 on:
   workflow_dispatch:
   push:
-    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7, android-v0.8, android-v0.9, android-v1.0, android-weather-audit, android-weather-ux, android-v1.0-final-polish, android-v1.0.1-standalone-fix]
+    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7, android-v0.8, android-v0.9, android-v1.0, android-weather-audit, android-weather-ux, android-v1.0-final-polish, android-v1.0.1-standalone-fix, bugfix/catalog-scroll-1.0.2]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
