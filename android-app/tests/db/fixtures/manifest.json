@@ -1,0 +1,86 @@
+{
+  "schemaFixtureFormat": 1,
+  "repository": "Redbox777/my-ogorod",
+  "branch": "architecture/android-modularization-plan",
+  "provenancePolicy": "Canonicalized SQL reconstruction of the schema expressed by the exact database.ts blob at the pinned commit. Not a byte-for-byte production database file.",
+  "fixtures": [
+    {
+      "id": "schema-v4-a",
+      "path": "android-app/tests/db/fixtures/schema-v4-a.sql",
+      "userVersion": 4,
+      "sha256": "5c5dac5788ebc99002e1cd369bdc95da55361b667a6da64133f32afe6aeb0e89",
+      "sourceCommit": "5357b7530a90de632109eb2d2abaa2adeef936ab",
+      "sourceBlob": "e0298a074eee6351b92f9703c9d0d9b15dc5e048",
+      "sourceUrl": "https://github.com/Redbox777/my-ogorod/blob/5357b7530a90de632109eb2d2abaa2adeef936ab/android-app/src/garden/database.ts",
+      "notes": "v4 snapshot without completion-to-planting FK."
+    },
+    {
+      "id": "schema-v4-b",
+      "path": "android-app/tests/db/fixtures/schema-v4-b.sql",
+      "userVersion": 4,
+      "sha256": "6175963c259b322d537cd1f56cebcde98742bfb57dedbad8d438afdd4680a0b7",
+      "sourceCommit": "bdb39a723df4a1537520b8cca54f072249cb05ba",
+      "sourceBlob": "ff6df941c680e3bc361347a877b072f548dbba85",
+      "sourceUrl": "https://github.com/Redbox777/my-ogorod/blob/bdb39a723df4a1537520b8cca54f072249cb05ba/android-app/src/garden/database.ts",
+      "notes": "v4 snapshot with completion-to-planting FK ON DELETE CASCADE."
+    },
+    {
+      "id": "schema-v6",
+      "path": "android-app/tests/db/fixtures/schema-v6.sql",
+      "userVersion": 6,
+      "sha256": "f0d8eb9f165625ebfd0909e756e4c8dbecfa85e4461f5e4436e92eba2fd5512d",
+      "sourceCommit": "6d8595875beaf929dcfd28d7155be74154061566",
+      "sourceBlob": "ec04b21c0557a85d74fc14b09d3dbdb976c79f49",
+      "sourceUrl": "https://github.com/Redbox777/my-ogorod/blob/6d8595875beaf929dcfd28d7155be74154061566/android-app/src/garden/database.ts",
+      "notes": "v6 snapshot with notes and diagnostic logs."
+    },
+    {
+      "id": "schema-v7",
+      "path": "android-app/tests/db/fixtures/schema-v7.sql",
+      "userVersion": 7,
+      "sha256": "2f9393fa804e22f286a16376c18a8f28638a978f83a37442e39e04b78fb7c08d",
+      "sourceCommit": "ab4ab7d15e468ffc0a7549761755d87f53ab47fb",
+      "sourceBlob": "8b21e5a84c09c6674cc569e81f73b9e121656edd",
+      "sourceUrl": "https://github.com/Redbox777/my-ogorod/blob/ab4ab7d15e468ffc0a7549761755d87f53ab47fb/android-app/src/garden/database.ts",
+      "notes": "Commit adds planner table/indexes and sets user_version=7."
+    },
+    {
+      "id": "schema-v8",
+      "path": "android-app/tests/db/fixtures/schema-v8.sql",
+      "userVersion": 8,
+      "sha256": "0382239c8f997aa77e8ebb7c370581daa289535b7446903987b141cb0975b758",
+      "sourceCommit": "373ebbdb02e55ac0ed2eb238584d3c2dca64f583",
+      "sourceBlob": "ba26764740d9c641f8000dbcc5b45555736eb061",
+      "sourceUrl": "https://github.com/Redbox777/my-ogorod/blob/373ebbdb02e55ac0ed2eb238584d3c2dca64f583/android-app/src/garden/database.ts",
+      "notes": "Commit adds five agronomy columns and sets user_version=8."
+    }
+  ],
+  "unresolved": [
+    {
+      "id": "schema-v1",
+      "status": "not-created",
+      "reason": "No verified source snapshot identified in this cycle."
+    },
+    {
+      "id": "schema-v2",
+      "status": "not-created",
+      "reason": "No verified source snapshot identified in this cycle."
+    },
+    {
+      "id": "schema-v3",
+      "status": "not-created",
+      "reason": "No verified source snapshot identified in this cycle."
+    },
+    {
+      "id": "schema-v5",
+      "status": "not-created",
+      "reason": "No confirmed distinct user_version=5 migration snapshot identified."
+    }
+  ],
+  "caveats": [
+    "Fixtures are host-side schema test inputs, not production migrations.",
+    "v4-a and v4-b are separate despite sharing user_version=4.",
+    "Fixtures do not reproduce user data or a binary SQLite database.",
+    "Execute fixtures in the harness and compare schema metadata before treating them as validated inputs."
+  ]
+}
