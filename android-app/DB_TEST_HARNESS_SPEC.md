@@ -336,9 +336,9 @@ Host-side success не заменяет Android integration success.
 | DB safety audit | Зафиксирован |
 | Выбор host-side test technology | Согласован |
 | DB Test Harness specification | Согласована |
-| Test harness implementation | Минимальный изолированный helper и 4 safety tests добавлены; SQL fixtures ещё не исполнялись |
-| Historical fixtures | 5 SQL fixtures созданы (v4-a, v4-b, v6, v7, v8); v1-v3 и v5 не подтверждены и не созданы |
-| DB tests | Не созданы |
+| Test harness implementation | Изолированный helper и 4 safety tests; дополнительно создан historical-fixtures suite |
+| Historical fixtures | 5 SQL fixtures созданы и проверены: hash, таблицы, колонки, индексы, FK, integrity_check и foreign_key_check; v1-v3 и v5 не подтверждены и не созданы |
+| DB tests | 8 host-side tests проходят локально на Node v22.16.0: SHA-256 manifest, 5 схем, FK-различие v4-a/v4-b, partial unique planner index; Node v22.13.x и CI ещё не проверены |
 | CI DB step | Не добавлен |
 | Android integration tests | Не выполнялись |
 | Пользовательская БД | Не читалась и не изменялась |
