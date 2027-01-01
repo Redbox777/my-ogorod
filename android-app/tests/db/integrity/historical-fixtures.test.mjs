@@ -1,4 +1,5 @@
 import assert from 'node:assert/strict';
+import { createHash } from 'node:crypto';
 import { readFile } from 'node:fs/promises';
 import { dirname, join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -6,6 +7,15 @@ import { test } from 'node:test';
 import { withTemporaryDatabase } from '../helpers/database.mjs';
 
 const fixturesDirectory = join(dirname(fileURLToPath(import.meta.url)), '../fixtures');
+
+test('fixture files match the SHA-256 values recorded in manifest.json', async () => {
+  const manifest = JSON.parse(await readFile(join(fixturesDirectory, 'manifest.json'), 'utf8'));
+  for (const fixture of manifest.fixtures) {
+    const sql = await readFile(join(fixturesDirectory, fixture.path.split('/').at(-1)), 'utf8');
+    const digest = createHash('sha256').update(sql, 'utf8').digest('hex');
+    assert.equal(digest, fixture.sha256, fixture.id);
+  }
+});
 
 const cases = [
   { file: 'schema-v4-a.sql', version: 4, tables: ['app_settings', 'beds', 'crop_catalog', 'crops', 'garden_task_completions', 'plantings'], indexes: ['idx_crop_catalog_category', 'idx_plantings_bed_id', 'idx_plantings_crop_catalog_id', 'idx_plantings_planted_on'], completionForeignKey: false, catalogColumns: 17 },
@@ -30,6 +40,9 @@ for (const fixture of cases) {
       assert.deepEqual(tables, fixture.tables);
       assert.deepEqual(indexes, fixture.indexes);
       assert.equal(catalogColumns.length, fixture.catalogColumns);
+      if (fixture.version === 8) {
+        assert.deepEqual(catalogColumns.slice(-5).map(column => column.name), ['temperature', 'diseases', 'pests', 'companions', 'rotation']);
+      }
       assert.equal(plantingColumns.length, 11);
       assert.equal(completionForeignKeys.length, fixture.completionForeignKey ? 1 : 0);
       if (fixture.completionForeignKey) {
