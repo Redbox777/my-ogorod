@@ -21,7 +21,7 @@ test('temporary database supports create, insert, read, and cleanup', async () =
       );
     `);
     database.prepare('INSERT INTO harness_probe (value) VALUES (?)').run('isolated');
-    return database.prepare('SELECT id, value FROM harness_probe').get();
+    return { ...database.prepare('SELECT id, value FROM harness_probe').get() };
   });
 
   assert.deepEqual(result, { id: 1, value: 'isolated' });
