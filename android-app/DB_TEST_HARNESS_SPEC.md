@@ -336,8 +336,8 @@ Host-side success не заменяет Android integration success.
 | DB safety audit | Зафиксирован |
 | Выбор host-side test technology | Согласован |
 | DB Test Harness specification | Согласована |
-| Test harness implementation | Не начата |
-| Historical fixtures | Не созданы |
+| Test harness implementation | Минимальный изолированный helper и 4 safety tests добавлены; SQL fixtures ещё не исполнялись |
+| Historical fixtures | 5 SQL fixtures созданы (v4-a, v4-b, v6, v7, v8); v1-v3 и v5 не подтверждены и не созданы |
 | DB tests | Не созданы |
 | CI DB step | Не добавлен |
 | Android integration tests | Не выполнялись |
