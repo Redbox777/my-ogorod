@@ -44,3 +44,18 @@ test('test database path rejects paths outside its private directory', () => {
     /direct child/,
   );
 });
+
+test('temporary database is cleaned up when the callback fails', async () => {
+  let createdDirectory;
+
+  await assert.rejects(
+    withTemporaryDatabase(async ({ directory }) => {
+      createdDirectory = directory;
+      throw new Error('intentional test failure');
+    }),
+    /intentional test failure/,
+  );
+
+  assert.ok(createdDirectory);
+  await assert.rejects(access(createdDirectory));
+});
