@@ -36,6 +36,7 @@ for (const fixture of cases) {
       const catalogColumns = database.prepare('PRAGMA table_info(crop_catalog)').all();
       const plantingColumns = database.prepare('PRAGMA table_info(plantings)').all();
       const completionForeignKeys = database.prepare('PRAGMA foreign_key_list(garden_task_completions)').all();
+      const plantingForeignKeys = database.prepare('PRAGMA foreign_key_list(plantings)').all();
       assert.equal(version, fixture.version);
       assert.deepEqual(tables, fixture.tables);
       assert.deepEqual(indexes, fixture.indexes);
@@ -44,7 +45,16 @@ for (const fixture of cases) {
         assert.deepEqual(catalogColumns.slice(-5).map(column => column.name), ['temperature', 'diseases', 'pests', 'companions', 'rotation']);
       }
       assert.equal(plantingColumns.length, 11);
+      assert.deepEqual(Object.fromEntries(plantingForeignKeys.map(row => [row.from, row.on_delete])), { crop_catalog_id: 'SET NULL', crop_id: 'RESTRICT', bed_id: 'CASCADE' });
       assert.equal(completionForeignKeys.length, fixture.completionForeignKey ? 1 : 0);
+      if (fixture.version >= 7) {
+        const plannerForeignKeys = database.prepare('PRAGMA foreign_key_list(garden_planner_tasks)').all();
+        assert.equal(plannerForeignKeys.length, 1);
+        assert.equal(plannerForeignKeys[0].from, 'planting_id');
+        assert.equal(plannerForeignKeys[0].on_delete, 'SET NULL');
+        const plannerIndexes = database.prepare('PRAGMA index_list(garden_planner_tasks)').all();
+        assert.equal(plannerIndexes.find(index => index.name === 'idx_planner_event_unique').partial, 1);
+      }
       if (fixture.completionForeignKey) {
         assert.equal(completionForeignKeys[0].table, 'plantings');
         assert.equal(completionForeignKeys[0].on_delete, 'CASCADE');
