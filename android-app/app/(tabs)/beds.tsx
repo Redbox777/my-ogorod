@@ -199,14 +199,19 @@ export default function BedsScreen() {
         <View style={styles.field}>
           <Text style={[styles.label,{color:colors.textSecondary}]}>Культура из справочника *</Text>
           <TextInput value={catalogSearch} onChangeText={setCatalogSearch} placeholder="Найти: томат, огурец, морковь..." placeholderTextColor={colors.muted} style={[styles.input,{backgroundColor:colors.input,borderColor:colors.inputBorder,color:colors.text}]} />
-          <View style={[styles.catalogOptions,{backgroundColor:colors.surface,borderColor:colors.border}]}>
-            {catalog.filter(item => item.name.toLocaleLowerCase('ru-RU').includes(catalogSearch.trim().toLocaleLowerCase('ru-RU'))).slice(0, 30).map(item =>
+          <ScrollView
+            style={[styles.catalogOptions,{backgroundColor:colors.surface,borderColor:colors.border}]}
+            nestedScrollEnabled
+            keyboardShouldPersistTaps="handled"
+            showsVerticalScrollIndicator
+          >
+            {catalog.filter(item => item.name.toLocaleLowerCase('ru-RU').includes(catalogSearch.trim().toLocaleLowerCase('ru-RU'))).map(item =>
               <Pressable key={item.id} onPress={() => { setSelectedCropCatalogId(item.id); setCropName(item.name); }} style={[styles.catalogOption, selectedCropCatalogId === item.id && styles.catalogOptionSelected]}>
                 <Text style={[styles.catalogOptionText, selectedCropCatalogId === item.id && styles.catalogOptionTextSelected]}>{item.name}</Text>
                 <Text style={[styles.catalogCategory, selectedCropCatalogId === item.id && styles.catalogOptionTextSelected]}>{item.category}</Text>
               </Pressable>
             )}
-          </View>
+          </ScrollView>
           {selectedCropCatalogId ? <Text style={[styles.helper,{color:colors.muted}]}>Выбрано: {catalog.find(item => item.id === selectedCropCatalogId)?.name}. Характеристики будут связаны с посадкой.</Text> : <Text style={[styles.helper,{color:colors.muted}]}>Выберите культуру из списка выше.</Text>}
         </View>
         {field('Сорт', variety, setVariety, 'Название сорта (необязательно)')}
@@ -288,7 +293,7 @@ function createStyles(colors: ReturnType<typeof useAppTheme>['colors']) { return
   deleteText: { color: colors.danger, fontSize: 11, fontWeight: '700' },
   plantingRow: { borderTopWidth: 1, borderTopColor: colors.divider, paddingTop: 10, flexDirection: 'row', gap: 8 },
   plantingName: { color: colors.text, fontSize: 14, fontWeight: '700' },
-  catalogOptions: { maxHeight: 180, borderWidth: 1, borderColor: colors.border, borderRadius: 10, overflow: 'hidden' },
+  catalogOptions: { maxHeight: 180, borderWidth: 1, borderColor: colors.border, borderRadius: 10 },
   catalogOption: { paddingHorizontal: 11, paddingVertical: 9, flexDirection: 'row', justifyContent: 'space-between', borderBottomWidth: 1, borderBottomColor: colors.divider },
   catalogOptionSelected: { backgroundColor: colors.primary },
   catalogOptionText: { color: colors.text, fontSize: 13, fontWeight: '600' },
