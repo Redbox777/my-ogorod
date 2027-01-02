@@ -73,6 +73,7 @@ jobs:
     runs-on: ubuntu-latest
     env:
       EXPO_PUBLIC_ENABLE_DB_INTEGRATION_TESTS: '1'
+      ANDROID_I_WANT_MY_TCG: 'yes'
     timeout-minutes: 45
     defaults:
       run:
