@@ -9,7 +9,7 @@ concurrency:
 on:
   workflow_dispatch:
   push:
-    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7, android-v0.8, android-v0.9, android-v1.0, android-weather-audit, android-weather-ux, android-v1.0-final-polish, android-v1.0.1-standalone-fix, bugfix/catalog-scroll-1.0.2, architecture/android-modularization-plan]
+    branches: [android-v1, android-v0.4, android-v0.5, android-v0.6, android-v0.7, android-v0.8, android-v0.9, android-v1.0, android-weather-audit, android-weather-ux, android-v1.0-final-polish, android-v1.0.1-standalone-fix, bugfix/catalog-scroll-1.0.2, architecture/android-modularization-plan, test/android-sqlite-runtime-cycle-a]
     paths:
       - 'android-app/**'
       - '.github/workflows/android-app-check.yml'
@@ -69,8 +69,10 @@ jobs:
       - run: npm run typecheck
 
   build-standalone-apk:
-    name: Build standalone Release APK (temporary debug signing)
+    name: Build and verify isolated Expo SQLite on Android Emulator
     runs-on: ubuntu-latest
+    env:
+      EXPO_PUBLIC_ENABLE_DB_INTEGRATION_TESTS: '1'
     timeout-minutes: 45
     defaults:
       run:
@@ -240,6 +242,35 @@ jobs:
         run: |
           chmod +x ./gradlew
           ./gradlew --no-daemon assembleRelease
+      - name: Run isolated Expo SQLite probe on Android Emulator
+        uses: reactivecircus/android-emulator-runner@v2
+        with:
+          api-level: 35
+          target: google_apis
+          arch: x86_64
+          profile: pixel_2
+          disable-animations: true
+          script: |
+            adb install android-app/android/app/build/outputs/apk/release/app-release.apk
+            adb logcat -c
+            adb shell am start -W -a android.intent.action.VIEW -d "myogorod://__integration__/sqlite" ru.myogorod.app
+
+            for attempt in $(seq 1 60); do
+              LOGS="$(adb logcat -d)"
+              if printf '%s' "$LOGS" | grep -q 'DB_INTEGRATION_RESULT:PASS'; then
+                printf '%s\\n' "$LOGS" | grep 'DB_INTEGRATION_RESULT:PASS' | tail -1
+                exit 0
+              fi
+              if printf '%s' "$LOGS" | grep -q 'DB_INTEGRATION_RESULT:FAIL'; then
+                printf '%s\\n' "$LOGS" | grep 'DB_INTEGRATION_RESULT:FAIL' | tail -5
+                exit 1
+              fi
+              sleep 2
+            done
+
+            echo "Timed out waiting for the Expo SQLite runtime probe result."
+            adb logcat -d | tail -250
+            exit 1
       - name: Upload standalone Release APK
         uses: actions/upload-artifact@v4
         with:
