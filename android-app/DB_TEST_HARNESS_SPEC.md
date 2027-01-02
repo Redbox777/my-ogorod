@@ -336,11 +336,19 @@ Host-side success не заменяет Android integration success.
 | DB safety audit | Зафиксирован |
 | Выбор host-side test technology | Согласован |
 | DB Test Harness specification | Согласована |
-| Test harness implementation | Изолированный helper и 4 safety tests; дополнительно создан historical-fixtures suite |
+| Test harness implementation | Изолированный helper, safety tests, historical-fixtures suite и snapshot helper; синтетические сценарии добавлены в Cycle 4 |
 | Historical fixtures | 5 SQL fixtures созданы и проверены: hash, таблицы, колонки, индексы, FK, integrity_check и foreign_key_check; v1-v3 и v5 не подтверждены и не созданы |
-| DB tests | 12 host-side tests проходят локально на Node v22.16.0: 4 safety tests + 8 fixture tests (SHA-256, 5 схем, FK actions, v4-a/v4-b, partial unique index); Node v22.13.x и CI ещё не проверены |
+| DB tests | Базовый набор Cycle 3: 12/12 локально на Node v22.16.0. Cycle 4 добавил 8 синтетических/snapshot тестов; полный набор после добавления требует локального прогона на Node v22.16.0. Node v22.13.x и CI ещё не проверены |
 | CI DB step | Не добавлен |
 | Android integration tests | Не выполнялись |
 | Пользовательская БД | Не читалась и не изменялась |
+
+### Cycle 4 — synthetic data and preservation snapshots
+
+Added `tests/db/helpers/snapshot.mjs`, a read-only deterministic snapshot helper. It records each user table's row count and SHA-256 over canonical column/row values, orders rows by primary key (or all columns when no primary key exists), preserves `NULL`, empty text, numeric zero and text zero as distinct JSON values, and rejects BLOB values rather than silently coercing them.
+
+Added `tests/db/integrity/synthetic-preservation.test.mjs` with synthetic garden records against all five verified historical fixtures. The scenarios check repeatable snapshots, representative table row counts, declared foreign-key consistency, `integrity_check`, detection of an edited row, restoration to the exact baseline, distinction between edge-case values, and detection of deleted rows. The data is synthetic and contains no user records.
+
+At this point the new files are committed, but the complete Cycle 4 suite has not yet been executed locally. Do not treat the added tests as passed until the runtime run is completed. No production migration, database, backup/restore code, package.json, CI workflow, Expo runtime, APK, or PWA was changed.
 
 **Итог:** этот документ фиксирует границы и план будущего тестового стенда. Он не подтверждает, что миграции, backup/restore или пользовательская база уже прошли тестирование.
