@@ -4,7 +4,7 @@
 - **Проект:** Android-приложение «Мой огород»
 - **Репозиторий:** `Redbox777/my-ogorod`
 - **Целевая ветка:** `architecture/android-modularization-plan`
-- **Статус:** согласованная спецификация; реализация не начата.
+- **Статус:** спецификация согласована; host-side harness реализован по Cycle 1–5, Android integration и CI ещё не подключены.
 - **Дата фиксации:** 2027-01-01
 - **Область действия:** только Android-проект в `android-app/`; PWA `my-ogorod-v1/` исключена.
 
@@ -336,11 +336,11 @@ Host-side success не заменяет Android integration success.
 | DB safety audit | Зафиксирован |
 | Выбор host-side test technology | Согласован |
 | DB Test Harness specification | Согласована |
-| Test harness implementation | Изолированный helper, safety tests, historical-fixtures suite и snapshot helper; синтетические сценарии добавлены в Cycle 4 |
+| Test harness implementation | Изолированный helper, исторические fixtures, snapshot helper, Node adapter и общий production schema initializer; Cycle 5 реализован локально и зафиксирован в Git |
 | Historical fixtures | 5 SQL fixtures созданы и проверены: hash, таблицы, колонки, индексы, FK, integrity_check и foreign_key_check; v1-v3 и v5 не подтверждены и не созданы |
-| DB tests | Базовый набор Cycle 3: 12/12 локально на Node v22.16.0. Cycle 4 добавил 8 синтетических/snapshot тестов; полный набор после добавления требует локального прогона на Node v22.16.0. Node v22.13.x и CI ещё не проверены |
+| DB tests | 26/26 локально на Node v22.16.0 после Cycle 5; включая 6 тестов реального общего production schema initializer (5 исторических схем + чистая БД). Node v22.13.x и CI ещё не проверены |
 | CI DB step | Не добавлен |
-| Android integration tests | Не выполнялись |
+| Android integration tests | Не выполнялись; Expo SQLite на Android не запускалась |
 | Пользовательская БД | Не читалась и не изменялась |
 
 ### Cycle 4 — synthetic data and preservation snapshots
@@ -352,3 +352,23 @@ Added `tests/db/integrity/synthetic-preservation.test.mjs` with synthetic garden
 **Cycle 4 local verification completed:** `node --test tests/db/integrity/*.test.mjs` on Node v22.16.0 — 20 tests passed, 0 failed, 0 skipped. The five locally materialized SQL fixtures matched the SHA-256 digests in the GitHub provenance manifest exactly; all five schemas passed structural, FK and integrity checks, and all eight synthetic/snapshot scenarios passed. The expected `node:sqlite` ExperimentalWarning was emitted. Node v22.13.x, GitHub Actions/CI and Android Expo SQLite runtime remain unverified. No production migration, database, backup/restore code, package.json, CI workflow, Expo runtime, APK, or PWA was changed.
 
 **Итог:** этот документ фиксирует границы и план будущего тестового стенда. Он не подтверждает, что миграции, backup/restore или пользовательская база уже прошли тестирование.
+
+
+### Cycle 5 — shared production schema initializer
+
+**Цель:** host-side тесты должны исполнять ту же функцию инициализации схемы, которую вызывает Android-приложение, а не независимую копию SQL.
+
+Изменения:
+- Добавлен `src/garden/databaseSchema.js` — общий production-модуль создания таблиц, проверки колонок, additive `ALTER TABLE`, индексов, planner schema и `user_version=8`.
+- Добавлен `src/garden/databaseSchema.d.ts` — TypeScript-контракт минимального интерфейса БД.
+- `src/garden/database.ts` оставлен владельцем Expo SQLite lifecycle: открывает `my-ogorod.db`, включает WAL и foreign keys, вызывает общий schema initializer и сохраняет прежний cached-promise/error-reset behavior.
+- Добавлен `tests/db/helpers/node-sqlite-adapter.mjs` — test-only адаптер Node `node:sqlite` к async-интерфейсу общего модуля.
+- Добавлен `tests/db/integrity/production-schema-initialization.test.mjs` — пять исторических upgrade-сценариев (v4-a, v4-b, v6, v7, v8) и чистая база. Тесты сравнивают все существовавшие до обновления колонки и строки, проверяют текущие schema markers, integrity/FK checks и повторную инициализацию.
+
+**Локальная проверка Cycle 5:** Node v22.16.0 — `node --test tests/db/integrity/*.test.mjs`: 26 tests passed, 0 failed, 0 skipped. TypeScript boundary проверен отдельным строгим compile-check с локальным минимальным Expo SQLite declaration stub; это не является полным проектным typecheck и не заменяет Expo build.
+
+**Границы результата:** Node tests импортируют общий исполняемый production schema initializer, используемый `database.ts`, поэтому это не копия миграционного SQL. Однако тесты всё ещё используют Node SQLite через адаптер, а не настоящий Expo SQLite driver. Не проверены Node v22.13.x, GitHub Actions/CI, Expo Android bundling/runtime и APK build. Пользовательская БД не открывалась и не изменялась. Backup/restore, package.json, CI workflow, PWA и APK не менялись.
+
+**Review caveat:** исторические v4-a и v4-b сохраняют различие в FK completion table: initializer не перестраивает существующую таблицу. Это соответствует текущей additive-логике и зафиксировано тестами; Cycle 5 не вводит нормализацию исторических схем.
+
+**Итог Cycle 5:** общий production initializer выделен и покрыт host-side тестами. Для следующего уровня остаются отдельные задачи: проверка Node 22.13 и CI; затем Android integration на настоящем Expo SQLite в disposable environment.
