@@ -4,7 +4,7 @@
 - **Проект:** Android-приложение «Мой огород»
 - **Репозиторий:** `Redbox777/my-ogorod`
 - **Целевая ветка:** `architecture/android-modularization-plan`
-- **Статус:** спецификация согласована; host-side harness реализован по Cycle 1–5, Android integration и CI ещё не подключены.
+- **Статус:** host-side harness реализован (Cycle 1–5 и failure-recovery follow-up); DB suite подключён к GitHub Actions. Проверка на настоящем Expo SQLite/Android runtime остаётся отдельным следующим уровнем.
 - **Дата фиксации:** 2027-01-01
 - **Область действия:** только Android-проект в `android-app/`; PWA `my-ogorod-v1/` исключена.
 
@@ -336,12 +336,12 @@ Host-side success не заменяет Android integration success.
 | DB safety audit | Зафиксирован |
 | Выбор host-side test technology | Согласован |
 | DB Test Harness specification | Согласована |
-| Test harness implementation | Изолированный helper, исторические fixtures, snapshot helper, Node adapter и общий production schema initializer; Cycle 5 реализован локально и зафиксирован в Git |
+| Test harness implementation | Изолированный helper, исторические fixtures, snapshot helper, Node adapter, общий production schema initializer и тесты восстановления после прерывания; зафиксировано в Git |
 | Historical fixtures | 5 SQL fixtures созданы и проверены: hash, таблицы, колонки, индексы, FK, integrity_check и foreign_key_check; v1-v3 и v5 не подтверждены и не созданы |
-| DB tests | 26/26 локально на Node v22.16.0 после Cycle 5; включая 6 тестов реального общего production schema initializer (5 исторических схем + чистая БД). Node v22.13.x и CI ещё не проверены |
-| CI DB step | Не добавлен |
-| Android integration tests | Не выполнялись; Expo SQLite на Android не запускалась |
-| Пользовательская БД | Не читалась и не изменялась |
+| DB tests | 28/28 успешно в GitHub Actions run 304 на Node.js 22.13; включены 5 исторических upgrade fixtures, чистая БД, сохранность данных, idempotency, частичное прерывание и rollback planner transaction |
+| CI DB step | Подключён как `npm run test:db`; GitHub Actions checks job завершился успешно в run 304 |
+| Android integration tests | Не выполнялись; host-side тесты используют Node SQLite adapter. Реальный Expo SQLite Android runtime остаётся отдельной проверкой |
+| Пользовательская БД | Не читалась и не изменялась; все сценарии выполнялись на изолированных временных БД |
 
 ### Cycle 4 — synthetic data and preservation snapshots
 
@@ -367,8 +367,23 @@ Added `tests/db/integrity/synthetic-preservation.test.mjs` with synthetic garden
 
 **Локальная проверка Cycle 5:** Node v22.16.0 — `node --test tests/db/integrity/*.test.mjs`: 26 tests passed, 0 failed, 0 skipped. TypeScript boundary проверен отдельным строгим compile-check с локальным минимальным Expo SQLite declaration stub; это не является полным проектным typecheck и не заменяет Expo build.
 
-**Границы результата:** Node tests импортируют общий исполняемый production schema initializer, используемый `database.ts`, поэтому это не копия миграционного SQL. Однако тесты всё ещё используют Node SQLite через адаптер, а не настоящий Expo SQLite driver. Не проверены Node v22.13.x, GitHub Actions/CI, Expo Android bundling/runtime и APK build. Пользовательская БД не открывалась и не изменялась. Backup/restore, package.json, CI workflow, PWA и APK не менялись.
+**Границы результата:** Node tests импортируют общий исполняемый production schema initializer, используемый `database.ts`, поэтому это не копия миграционного SQL. Тесты используют Node SQLite через адаптер, а не настоящий Expo SQLite driver. Node.js 22.13, GitHub Actions DB suite и полный TypeScript typecheck подтверждены отдельным CI run. Expo Android bundling/runtime проверяется Release APK build job; результат сборки на момент этого обновления ещё ожидается. Реальная установка и проверка на Android-устройстве не выполнялись. Пользовательская БД не открывалась и не изменялась. Backup/restore и PWA не менялись.
 
 **Review caveat:** исторические v4-a и v4-b сохраняют различие в FK completion table: initializer не перестраивает существующую таблицу. Это соответствует текущей additive-логике и зафиксировано тестами; Cycle 5 не вводит нормализацию исторических схем.
 
 **Итог Cycle 5:** общий production initializer выделен и покрыт host-side тестами. Для следующего уровня остаются отдельные задачи: проверка Node 22.13 и CI; затем Android integration на настоящем Expo SQLite в disposable environment.
+
+
+### Cycle 5 follow-up — failure recovery tests
+
+Добавлен `tests/db/integrity/migration-failure-recovery.test.mjs` (commit `245a80874b59787dbf47b09fa84192659dbc7f9f`).
+
+Новые сценарии:
+- искусственный сбой во время последовательного additive ALTER TABLE; проверяется сохранность исходных строк, обнаружение частичной схемы и успешное завершение повторным запуском;
+- искусственный сбой внутри planner schema transaction перед записью `user_version=8`; проверяется rollback planner table/indexes, сохранение прежнего version marker и успешный повторный запуск.
+
+**CI run 304:** Node.js 22.13; DB tests — 28 passed, 0 failed, 0 skipped; `npx expo install --check` — success; `npm run typecheck` — success. Build standalone Release APK на момент фиксации этого дополнения ещё выполняется.
+
+**Dependency audit:** 3 moderate advisories остаются в цепочке Expo → `@expo/fingerprint@0.22.0` → `minimatch@10.2.6`; high/critical vulnerabilities — 0. Автоматическое предложение npm требует downgrade Expo до SDK 52, что запрещено архитектурными ограничениями проекта; major override minimatch без совместимого regression test не применялся.
+
+**Следующая граница:** после успешного APK build host-side Cycle 5 можно считать проверенным. Реальный Expo SQLite Android integration, backup/restore и upgrade на disposable Android environment остаются отдельными этапами; это не подтверждается Node tests.
